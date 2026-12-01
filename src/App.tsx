@@ -11,6 +11,8 @@ import { UpdateDialog } from './components/UpdateDialog';
 import { checkForUpdate, currentVersion, isDismissed, type AppVersion, type UpdateCheck } from './updater';
 import { Intro } from './components/Intro';
 import { applyTheme, watchSystemTheme } from './theme';
+import { LockScreen } from './components/LockScreen';
+import { readLock, RELOCK_AFTER_MS } from './lock';
 import { WhatsNewDialog } from './components/WhatsNewDialog';
 import { markSeen, pendingNotes, type VersionNotes } from './whatsnew';
 
@@ -59,11 +61,24 @@ export function App() {
     }
     setIntroDone(true);
   }, []);
+  // Blocco con PIN: all'avvio e quando si torna nell'app dopo almeno un minuto
+  const [lock, setLock] = useState(readLock);
+  useEffect(() => {
+    let hiddenAt = 0;
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') hiddenAt = Date.now();
+      else if (hiddenAt && Date.now() - hiddenAt >= RELOCK_AFTER_MS) setLock(readLock());
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+  const unlocked = !lock;
+
   const [whatsNew, setWhatsNew] = useState<{ current: AppVersion; releases: VersionNotes[] } | null>(null);
   const [whatsNewChecked, setWhatsNewChecked] = useState(!isNative());
 
   useEffect(() => {
-    if (!introDone || whatsNewChecked) return;
+    if (!introDone || !unlocked || whatsNewChecked) return;
     void (async () => {
       try {
         const current = await currentVersion();
@@ -77,7 +92,7 @@ export function App() {
         setWhatsNewChecked(true);
       }
     })();
-  }, [introDone, whatsNewChecked, data.vehicles.length]);
+  }, [introDone, unlocked, whatsNewChecked, data.vehicles.length]);
 
   const closeWhatsNew = useCallback(() => {
     if (whatsNew) markSeen(whatsNew.current.code);
@@ -165,8 +180,9 @@ export function App() {
 
       {showData && <DataSheet onClose={() => setShowData(false)} />}
       {!introDone && <Intro onDone={finishIntro} />}
+      {introDone && lock && <LockScreen config={lock} onUnlock={() => setLock(null)} />}
       {whatsNew && <WhatsNewDialog releases={whatsNew.releases} onClose={closeWhatsNew} />}
-      {update && introDone && whatsNewChecked && !whatsNew && <UpdateDialog current={update.current} release={update.release} onClose={() => setUpdate(null)} />}
+      {update && introDone && unlocked && whatsNewChecked && !whatsNew && <UpdateDialog current={update.current} release={update.release} onClose={() => setUpdate(null)} />}
     </div>
   );
 }

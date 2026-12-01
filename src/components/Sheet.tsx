@@ -1,4 +1,5 @@
 import { useEffect, type FormEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 interface Props {
   title: string;
@@ -23,7 +24,8 @@ export function Sheet({ title, onClose, onSubmit, submitLabel = 'Salva', onDelet
     onSubmit?.();
   };
 
-  return (
+  // Reso in un portale: un pannello aperto da un altro pannello non diventa un modulo annidato
+  return createPortal(
     <div className="backdrop" onClick={onClose}>
       <form className="sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()} onSubmit={submit}>
         <div className="sheet-head">
@@ -41,7 +43,8 @@ export function Sheet({ title, onClose, onSubmit, submitLabel = 'Salva', onDelet
           {onSubmit && <button type="submit" className="btn primary">{submitLabel}</button>}
         </div>
       </form>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
