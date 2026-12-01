@@ -8,6 +8,9 @@ import { activeReminders } from '../reminders';
 import { nextInspection, OFFICIAL_CHECKS, openDeadlineOf, saveVehicleWithDeadlines, type VehicleDates } from '../rules';
 import { formatDate } from '../utils';
 import { openExternal } from '../platform';
+import { CarArt } from '../components/CarArt';
+import { VehicleAdded } from '../components/VehicleAdded';
+import { BODY_TYPES, bodyFromName, CAR_COLORS, vehicleBody, vehicleColor, type BodyType } from '../carModels';
 
 const TYPE_LABEL: Record<VehicleType, string> = { auto: 'Auto', moto: 'Moto', altro: 'Altro' };
 
@@ -15,8 +18,13 @@ export function Garage({ goToDeadlines }: { goToDeadlines?: () => void }) {
   const { data, update } = useGarage();
   const reminders = activeReminders(data);
   const [editing, setEditing] = useState<Vehicle | null>(null);
+  const [added, setAdded] = useState<Vehicle | null>(null);
 
-  const save = (v: Vehicle, dates: VehicleDates) => update((d) => saveVehicleWithDeadlines(d, v, dates));
+  const save = (v: Vehicle, dates: VehicleDates) => {
+    const isNew = !data.vehicles.some((x) => x.id === v.id);
+    update((d) => saveVehicleWithDeadlines(d, v, dates));
+    if (isNew) setAdded(v);
+  };
 
   const remove = (id: string) =>
     update((d) => ({
@@ -59,8 +67,9 @@ export function Garage({ goToDeadlines }: { goToDeadlines?: () => void }) {
         const spent = data.expenses.filter((e) => e.vehicleId === v.id).reduce((s, e) => s + e.amountCents, 0);
         const status = next && deadlineStatus(next);
         return (
-          <button key={v.id} className="card row" onClick={() => setEditing(v)}>
-            <div>
+          <button key={v.id} className="card vehicle-card" onClick={() => setEditing(v)}>
+            <CarArt className="vehicle-art" body={vehicleBody(v)} color={vehicleColor(v)} />
+            <div className="vehicle-info">
               <div className="title">{v.name}</div>
               <div className="sub">
                 {[TYPE_LABEL[v.type], v.plate, v.year, v.km != null ? `${v.km.toLocaleString('it-IT')} km` : null]
@@ -73,8 +82,8 @@ export function Garage({ goToDeadlines }: { goToDeadlines?: () => void }) {
                   Prossima: {next.title} · <span className={`tone-${status!.tone}`}>{status!.label}</span>
                 </div>
               )}
+              {spent > 0 && <div className="sub">Speso: <b className="spent">{formatEuro(spent)}</b></div>}
             </div>
-            <div className="amount">{formatEuro(spent)}</div>
           </button>
         );
       })}
@@ -90,6 +99,8 @@ export function Garage({ goToDeadlines }: { goToDeadlines?: () => void }) {
           onDelete={() => { remove(editing.id); setEditing(null); }}
         />
       )}
+
+      {added && <VehicleAdded vehicle={added} onDone={() => setAdded(null)} />}
     </>
   );
 }
@@ -142,6 +153,35 @@ function VehicleForm(props: {
           {Object.entries(TYPE_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
       </Field>
+      <div className="look">
+        <CarArt className="look-art" body={vehicleBody(v)} color={vehicleColor(v)} />
+        <div className="grid2">
+          <Field label="Carrozzeria">
+            <select value={v.body ?? ''} onChange={(e) => setV({ ...v, body: (e.target.value || undefined) as BodyType | undefined })}>
+              <option value="">Automatica ({BODY_TYPES[bodyFromName(v.name, v.type)]})</option>
+              {Object.entries(BODY_TYPES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+          </Field>
+          <div className="field">
+            <span>Colore</span>
+            <div className="swatches" role="radiogroup" aria-label="Colore">
+              {CAR_COLORS.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={vehicleColor(v) === c.hex}
+                  aria-label={c.label}
+                  title={c.label}
+                  className={`swatch${vehicleColor(v) === c.hex ? ' on' : ''}`}
+                  style={{ background: c.hex }}
+                  onClick={() => setV({ ...v, color: c.hex })}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
       <Field label="Targa">
         <input value={v.plate ?? ''} onChange={(e) => setV({ ...v, plate: e.target.value })} placeholder="AB123CD" />
       </Field>

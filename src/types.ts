@@ -1,3 +1,5 @@
+import type { BodyType } from './carModels';
+
 export type VehicleType = 'auto' | 'moto' | 'altro';
 
 export interface Vehicle {
@@ -24,6 +26,9 @@ export interface Vehicle {
   tires?: string;
   /** Numero di telaio (E) */
   vin?: string;
+  /** Aspetto nel disegno: carrozzeria (se assente, dedotta dal nome) e colore */
+  body?: BodyType;
+  color?: string;
 }
 
 export const FUELS = ['Benzina', 'Gasolio', 'GPL', 'Metano', 'Ibrida benzina', 'Ibrida gasolio', 'Ibrida plug-in', 'Elettrica', 'Altro'] as const;
@@ -82,9 +87,11 @@ export interface Settings {
   remindDaysBefore: number;
   /** Notifiche del dispositivo attivate dall'utente */
   notifications: boolean;
+  /** Animazione all'avvio dell'app */
+  intro: boolean;
 }
 
-export const defaultSettings = (): Settings => ({ remindDaysBefore: 7, notifications: false });
+export const defaultSettings = (): Settings => ({ remindDaysBefore: 7, notifications: false, intro: true });
 
 export interface GarageData {
   version: 1;

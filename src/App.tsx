@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentType } from 'react';
+import { useCallback, useEffect, useState, type ComponentType } from 'react';
 import { CalendarIcon, CarIcon, CoinsIcon, FileIcon, HomeIcon } from './components/Icons';
 import { DataSheet } from './components/DataSheet';
 import { Garage } from './screens/Garage';
@@ -8,7 +8,19 @@ import { Documenti } from './screens/Documenti';
 import { useGarage, useVehicleName } from './store';
 import { activeReminders, syncReminders } from './reminders';
 import { UpdateDialog } from './components/UpdateDialog';
-import { checkForUpdate, isDismissed, type UpdateCheck } from './updater';
+import { checkForUpdate, currentVersion, isDismissed, type AppVersion, type UpdateCheck } from './updater';
+import { Intro } from './components/Intro';
+import { WhatsNewDialog } from './components/WhatsNewDialog';
+import { markSeen, pendingNotes, type VersionNotes } from './whatsnew';
+
+const INTRO_FLAG = 'mygarage:intro-shown';
+const introAlreadyShown = () => {
+  try {
+    return sessionStorage.getItem(INTRO_FLAG) === '1';
+  } catch {
+    return false;
+  }
+};
 import { isNative } from './platform';
 
 const TABS = [
@@ -28,6 +40,41 @@ export function App() {
   const vehicleName = useVehicleName();
   const urgent = activeReminders(data).length;
   const [update, setUpdate] = useState<Extract<UpdateCheck, { status: 'available' }> | null>(null);
+
+  // Avvio: animazione → novità della versione → eventuale popup di aggiornamento
+  const [introDone, setIntroDone] = useState(() => !data.settings.intro || introAlreadyShown());
+  const finishIntro = useCallback(() => {
+    try {
+      sessionStorage.setItem(INTRO_FLAG, '1');
+    } catch {
+      /* ignora */
+    }
+    setIntroDone(true);
+  }, []);
+  const [whatsNew, setWhatsNew] = useState<{ current: AppVersion; releases: VersionNotes[] } | null>(null);
+  const [whatsNewChecked, setWhatsNewChecked] = useState(!isNative());
+
+  useEffect(() => {
+    if (!introDone || whatsNewChecked) return;
+    void (async () => {
+      try {
+        const current = await currentVersion();
+        if (current) {
+          const releases = await pendingNotes(current, data.vehicles.length > 0);
+          if (releases.length > 0) setWhatsNew({ current, releases });
+        }
+      } catch {
+        /* senza rete: riprova al prossimo avvio */
+      } finally {
+        setWhatsNewChecked(true);
+      }
+    })();
+  }, [introDone, whatsNewChecked, data.vehicles.length]);
+
+  const closeWhatsNew = useCallback(() => {
+    if (whatsNew) markSeen(whatsNew.current.code);
+    setWhatsNew(null);
+  }, [whatsNew]);
 
   // Aggiornamenti dell'app Android: controllo all'avvio, al ritorno nell'app e su richiesta (Dati)
   useEffect(() => {
@@ -109,7 +156,9 @@ export function App() {
       </nav>
 
       {showData && <DataSheet onClose={() => setShowData(false)} />}
-      {update && <UpdateDialog current={update.current} release={update.release} onClose={() => setUpdate(null)} />}
+      {!introDone && <Intro onDone={finishIntro} />}
+      {whatsNew && <WhatsNewDialog releases={whatsNew.releases} onClose={closeWhatsNew} />}
+      {update && introDone && whatsNewChecked && !whatsNew && <UpdateDialog current={update.current} release={update.release} onClose={() => setUpdate(null)} />}
     </div>
   );
 }

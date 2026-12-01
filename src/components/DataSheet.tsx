@@ -8,7 +8,7 @@ import { currentVersion } from '../updater';
 
 /** Backup, ripristino e reset dei dati salvati sul dispositivo */
 export function DataSheet({ onClose }: { onClose: () => void }) {
-  const { data, replace } = useGarage();
+  const { data, replace, update } = useGarage();
   const [version, setVersion] = useState('');
   useEffect(() => {
     void currentVersion().then((v) => v && setVersion(v.name));
@@ -58,6 +58,20 @@ export function DataSheet({ onClose }: { onClose: () => void }) {
         <button type="button" className="btn danger" onClick={() => confirmReplace('Cancellare tutti i dati? L’operazione non è reversibile.', { ...emptyData(), settings: data.settings })}>
           Cancella tutto
         </button>
+      </div>
+      <div className="setting">
+        <div>
+          <div className="setting-title">Animazione di avvio</div>
+          <div className="sub">Logo e nome all’apertura dell’app (circa 4 secondi, un tocco la salta).</div>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={data.settings.intro}
+          aria-label="Animazione di avvio"
+          className={`switch${data.settings.intro ? ' on' : ''}`}
+          onClick={() => update((d) => ({ ...d, settings: { ...d.settings, intro: !d.settings.intro } }))}
+        />
       </div>
       {isNative() && (
         <div className="setting">

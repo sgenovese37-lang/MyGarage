@@ -192,3 +192,162 @@ a.btn { text-decoration: none; color: var(--text); }
 
 .dialog-field { text-align: left; margin: 16px 0 0; }
 .dialog-skip { display: block; margin: 14px auto 0; font-size: 0.9rem; color: var(--muted); }
+
+/* ---------- Scheda veicolo con disegno ---------- */
+.vehicle-card { display: grid; grid-template-columns: 112px 1fr; gap: 12px; align-items: center; padding: 12px 16px 12px 10px; }
+.vehicle-art { width: 112px; height: auto; display: block; }
+.vehicle-info { min-width: 0; }
+.spent { color: var(--accent); }
+.look { margin: -2px 0 6px; }
+.look-art { display: block; width: 100%; max-width: 300px; margin: 0 auto 4px; height: auto; }
+.swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+.swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--border); cursor: pointer; padding: 0; }
+.swatch.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--bg) inset; transform: scale(1.12); }
+
+/* Ruote che girano e fari accesi nelle animazioni */
+.wheel-spin { animation: wheel 0.35s linear infinite; transform-box: view-box; }
+@keyframes wheel { to { transform: rotate(360deg); } }
+
+/* ---------- Animazione "veicolo aggiunto" ---------- */
+.added {
+  position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  background: radial-gradient(ellipse at 50% 45%, #1d2433 0%, var(--bg) 70%); cursor: pointer;
+  animation: added-out 0.35s ease-in 2.85s forwards;
+}
+.added-scene { position: relative; }
+.added-stage { position: relative; width: min(340px, 86vw); aspect-ratio: 200 / 120; overflow: hidden; }
+.added-door {
+  position: absolute; inset: 0 0 18% 0; border-radius: 10px 10px 0 0;
+  background: repeating-linear-gradient(180deg, #2a3242 0 9px, #222938 9px 11px);
+  animation: door-up 0.7s cubic-bezier(.6,0,.3,1) 0.1s forwards;
+}
+.added-glow { position: absolute; inset: 0 0 18% 0; background: radial-gradient(ellipse at 50% 80%, color-mix(in srgb, var(--accent) 35%, transparent), transparent 70%); opacity: 0; animation: fade-in 0.6s ease 0.6s forwards; }
+.added-floor { position: absolute; left: 0; right: 0; bottom: 18%; height: 2px; background: linear-gradient(90deg, transparent, var(--accent), transparent); }
+.added-car { position: absolute; left: 0; right: 0; bottom: 14%; transform: translateX(-120%); animation: drive-in 1.3s cubic-bezier(.2,.8,.25,1) 0.55s forwards; }
+.added-car svg { width: 100%; height: auto; display: block; }
+.added-car .wheel-spin { animation: wheel 0.3s linear 0.55s 4; }
+.added-car .headlight { animation: flash 0.5s ease 1.9s 2; }
+@keyframes door-up { to { transform: translateY(-101%); } }
+@keyframes drive-in { 70% { transform: translateX(4%); } 85% { transform: translateX(-1.5%); } to { transform: translateX(0); } }
+@keyframes flash { 50% { fill: #fff; filter: drop-shadow(0 0 6px #ffe38a) drop-shadow(0 0 14px #ffd04d); } }
+@keyframes fade-in { to { opacity: 1; } }
+@keyframes added-out { to { opacity: 0; transform: scale(1.04); } }
+.spark {
+  position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; border-radius: 50%; opacity: 0;
+  background: var(--accent); box-shadow: 0 0 8px var(--accent);
+  animation: spark 0.9s ease-out calc(1.9s + var(--i) * 0.03s) forwards;
+  --a: calc(var(--i) * 36deg);
+}
+@keyframes spark {
+  0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(1); }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(-160px) scale(0.4); }
+}
+.added-text { text-align: center; opacity: 0; transform: translateY(12px); animation: text-in 0.5s ease 1.8s forwards; }
+.added-text b { display: block; font-size: 1.7rem; font-weight: 800; }
+.added-text span { color: var(--accent); font-weight: 800; font-size: 1.15rem; }
+@keyframes text-in { to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .added *, .added { animation-duration: 0.01s !important; animation-delay: 0s !important; }
+  .added-car { transform: none; }
+  .added-door { transform: translateY(-101%); }
+  .added-text { opacity: 1; transform: none; }
+}
+
+/* ---------- Animazione di avvio ---------- */
+.intro {
+  position: fixed; inset: 0; z-index: 50; overflow: hidden; display: grid; place-items: center;
+  background: var(--bg); cursor: pointer;
+  animation: intro-out 0.5s cubic-bezier(.5,0,.75,0) 4.1s forwards;
+}
+.intro-glow {
+  position: absolute; width: 140vmax; height: 140vmax; left: 50%; top: 42%; translate: -50% -50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 30%, transparent) 0%, transparent 45%);
+  transform: scale(0.2); opacity: 0; animation: intro-glow 1.6s ease-out 0.1s forwards;
+}
+@keyframes intro-glow { 60% { opacity: 1; } to { transform: scale(1); opacity: 0.7; } }
+
+.intro-road { position: absolute; left: 0; right: 0; bottom: 18%; height: 4px; opacity: 0; animation: fade-in 0.4s ease 1.9s forwards; }
+.intro-road i {
+  position: absolute; top: 0; width: 14vw; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--accent) 70%, transparent);
+  left: calc(var(--i) * 18vw - 10vw); animation: road 0.9s linear infinite; animation-delay: calc(var(--i) * -0.11s);
+}
+@keyframes road { to { transform: translateX(-18vw); } }
+
+.intro-center { position: relative; display: flex; flex-direction: column; align-items: center; padding: 0 24px; text-align: center; }
+
+.intro-logo {
+  position: relative; width: 112px; height: 112px; border-radius: 28px; display: grid; place-items: center;
+  background: linear-gradient(145deg, #232b3c, #151a25); border: 1px solid #2c3546;
+  box-shadow: 0 20px 50px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  transform: scale(0.4) rotate(-12deg); opacity: 0;
+  animation: logo-in 0.9s cubic-bezier(.2,1.4,.4,1) 0.25s forwards;
+}
+.intro-logo svg { width: 84px; height: 84px; overflow: visible; }
+.intro-car { fill: var(--accent); transform: translateY(18px); opacity: 0; animation: car-up 0.6s cubic-bezier(.2,.9,.3,1.2) 0.7s forwards; }
+.intro-light { fill: #2b2f38; animation: light-on 0.9s ease 1.3s forwards; }
+@keyframes logo-in { to { transform: none; opacity: 1; } }
+@keyframes car-up { to { transform: none; opacity: 1; } }
+@keyframes light-on {
+  0%, 30% { fill: #2b2f38; }
+  15%, 45%, 100% { fill: #fff6d2; filter: drop-shadow(0 0 3px #ffe38a); }
+}
+.intro-beam {
+  position: absolute; top: 58%; width: 120px; height: 46px; opacity: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgb(255 236 170 / 0.55), transparent); filter: blur(6px);
+  clip-path: polygon(45% 0, 55% 0, 100% 100%, 0 100%);
+  animation: beam 1.4s ease 1.6s forwards;
+}
+.intro-beam.left { left: -14px; } .intro-beam.right { right: -14px; }
+@keyframes beam { 30% { opacity: 1; } to { opacity: 0.35; transform: translateY(6px) scaleY(1.3); } }
+
+.intro-title { margin: 30px 0 0; font-size: clamp(2.6rem, 12vw, 3.6rem); font-weight: 900; letter-spacing: -0.02em; line-height: 1; position: relative; }
+.intro-title span {
+  display: inline-block; opacity: 0; transform: translateY(26px) scale(0.8); filter: blur(4px);
+  animation: letter 0.55s cubic-bezier(.2,1.3,.4,1) forwards; animation-delay: calc(1.25s + var(--i) * 0.07s);
+}
+.intro-title span.my { color: var(--accent); }
+@keyframes letter { to { opacity: 1; transform: none; filter: none; } }
+/* Riflesso di luce che attraversa il nome */
+.intro-title::after {
+  content: ''; position: absolute; inset: -10% auto -10% -40%; width: 30%;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.28), transparent);
+  transform: skewX(-18deg); opacity: 0; pointer-events: none;
+  animation: shine 0.9s ease-in-out 2.55s forwards;
+}
+@keyframes shine { 0% { opacity: 0; left: -40%; } 15%, 85% { opacity: 1; } 100% { opacity: 0; left: 120%; } }
+
+.intro-tagline { margin: 14px 0 0; color: var(--muted); font-weight: 700; opacity: 0; transform: translateY(8px); animation: text-in 0.6s ease 2.2s forwards; }
+.intro-bar { margin-top: 28px; width: 140px; height: 4px; border-radius: 2px; background: var(--surface-2); overflow: hidden; opacity: 0; animation: fade-in 0.3s ease 2.4s forwards; }
+.intro-bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 2px; animation: bar 1.6s cubic-bezier(.4,0,.2,1) 2.5s forwards; }
+@keyframes bar { to { width: 100%; } }
+.intro-skip {
+  position: absolute; bottom: calc(24px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
+  color: var(--muted); font-size: 0.8rem; font-weight: 700; opacity: 0; animation: fade-in 0.4s ease 1s forwards;
+}
+@keyframes intro-out { to { opacity: 0; transform: scale(1.08); visibility: hidden; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .intro, .intro * { animation-duration: 0.01s !important; animation-delay: 0s !important; }
+  .intro { animation: intro-out 0.3s ease 0.6s forwards !important; }
+}
+
+/* ---------- Novità dopo un aggiornamento ---------- */
+.whatsnew { text-align: left; max-height: 86dvh; display: flex; flex-direction: column; }
+.whatsnew h2 { text-align: left; margin-top: 10px; }
+.whatsnew-badge {
+  align-self: flex-start; padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 900; letter-spacing: 0.08em;
+  background: var(--accent); color: var(--accent-ink);
+}
+.whatsnew-list { overflow: auto; margin: 14px -4px 0; padding: 0 4px; }
+.whatsnew-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.whatsnew-list > ul li {
+  position: relative; padding: 10px 12px 10px 38px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border); font-weight: 700;
+  opacity: 0; transform: translateY(8px); animation: text-in 0.4s ease forwards; animation-delay: calc(0.15s + var(--i) * 0.08s);
+}
+.whatsnew-list > ul li::before { content: '✦'; position: absolute; left: 13px; top: 9px; color: var(--accent); }
+.whatsnew-list section { margin-top: 16px; }
+.whatsnew-list h3 { font-size: 0.9rem; color: var(--muted); margin: 0 0 6px; }
+.whatsnew-list section li { color: var(--muted); padding-left: 14px; position: relative; }
+.whatsnew-list section li::before { content: '•'; position: absolute; left: 0; }
+.whatsnew-ok { width: 100%; margin-top: 18px; flex: none; }
