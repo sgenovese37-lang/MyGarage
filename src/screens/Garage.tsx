@@ -5,6 +5,9 @@ import { deadlineStatus, formatEuro, sortDeadlines, uid } from '../utils';
 import { Field, Sheet } from '../components/Sheet';
 import { Empty } from '../components/Empty';
 import { activeReminders } from '../reminders';
+import { nextInspection, OFFICIAL_CHECKS, openDeadlineOf, saveVehicleWithDeadlines, type VehicleDates } from '../rules';
+import { formatDate } from '../utils';
+import { openExternal } from '../platform';
 
 const TYPE_LABEL: Record<VehicleType, string> = { auto: 'Auto', moto: 'Moto', altro: 'Altro' };
 
@@ -13,11 +16,7 @@ export function Garage({ goToDeadlines }: { goToDeadlines?: () => void }) {
   const reminders = activeReminders(data);
   const [editing, setEditing] = useState<Vehicle | null>(null);
 
-  const save = (v: Vehicle) =>
-    update((d) => ({
-      ...d,
-      vehicles: d.vehicles.some((x) => x.id === v.id) ? d.vehicles.map((x) => (x.id === v.id ? v : x)) : [...d.vehicles, v],
-    }));
+  const save = (v: Vehicle, dates: VehicleDates) => update((d) => saveVehicleWithDeadlines(d, v, dates));
 
   const remove = (id: string) =>
     update((d) => ({
@@ -82,9 +81,11 @@ export function Garage({ goToDeadlines }: { goToDeadlines?: () => void }) {
       {editing && (
         <VehicleForm
           vehicle={editing}
+          insurance={openDeadlineOf(data.deadlines, editing.id, 'assicurazione')?.date}
+          tax={openDeadlineOf(data.deadlines, editing.id, 'bollo')?.date}
           isNew={!data.vehicles.some((v) => v.id === editing.id)}
           onClose={() => setEditing(null)}
-          onSave={(v) => { save(v); setEditing(null); }}
+          onSave={(v, dates) => { save(v, dates); setEditing(null); }}
           onDelete={() => { remove(editing.id); setEditing(null); }}
         />
       )}
@@ -92,14 +93,40 @@ export function Garage({ goToDeadlines }: { goToDeadlines?: () => void }) {
   );
 }
 
-function VehicleForm(props: { vehicle: Vehicle; isNew: boolean; onClose: () => void; onSave: (v: Vehicle) => void; onDelete: () => void }) {
+function VehicleForm(props: {
+  vehicle: Vehicle;
+  insurance?: string;
+  tax?: string;
+  isNew: boolean;
+  onClose: () => void;
+  onSave: (v: Vehicle, dates: VehicleDates) => void;
+  onDelete: () => void;
+}) {
   const [v, setV] = useState(props.vehicle);
+  const [insurance, setInsurance] = useState(props.insurance ?? '');
+  const [tax, setTax] = useState(props.tax ?? '');
+  const inspection = nextInspection(v);
+  const date = (s: string) => s || undefined;
+
+  const check = async (url: string) => {
+    try {
+      if (v.plate) await navigator.clipboard.writeText(v.plate.trim().toUpperCase());
+    } catch {
+      /* appunti non disponibili */
+    }
+    await openExternal(url);
+  };
   const num = (s: string) => (s === '' ? undefined : Math.max(0, Math.round(Number(s))));
   return (
     <Sheet
       title={props.isNew ? 'Nuovo veicolo' : 'Modifica veicolo'}
       onClose={props.onClose}
-      onSubmit={() => props.onSave({ ...v, name: v.name.trim(), plate: v.plate?.trim().toUpperCase() || undefined })}
+      onSubmit={() =>
+        props.onSave(
+          { ...v, name: v.name.trim(), plate: v.plate?.trim().toUpperCase() || undefined },
+          { insurance: date(insurance), tax: date(tax) },
+        )
+      }
       onDelete={props.isNew ? undefined : props.onDelete}
     >
       <Field label="Nome">
@@ -121,6 +148,47 @@ function VehicleForm(props: { vehicle: Vehicle; isNew: boolean; onClose: () => v
           <input type="number" inputMode="numeric" min={0} value={v.km ?? ''} onChange={(e) => setV({ ...v, km: num(e.target.value) })} />
         </Field>
       </div>
+
+      <h3 className="form-section">Scadenze automatiche</h3>
+      <p className="hint">Trovi le date sul libretto e sulla polizza. L’app crea e aggiorna da sola le scadenze.</p>
+      <div className="grid2">
+        <Field label="Immatricolazione">
+          <input type="date" value={v.registrationDate ?? ''} onChange={(e) => setV({ ...v, registrationDate: date(e.target.value) })} />
+        </Field>
+        <Field label="Ultima revisione">
+          <input type="date" value={v.lastInspection ?? ''} onChange={(e) => setV({ ...v, lastInspection: date(e.target.value) })} />
+        </Field>
+      </div>
+      {inspection && (
+        <p className="computed">
+          Prossima revisione entro il <b>{formatDate(inspection)}</b>
+          <span>{v.lastInspection ? '2 anni dall’ultima, a fine mese' : '4 anni dall’immatricolazione, a fine mese'}</span>
+        </p>
+      )}
+      <div className="grid2">
+        <Field label="Scadenza assicurazione">
+          <input type="date" value={insurance} onChange={(e) => setInsurance(e.target.value)} />
+        </Field>
+        <Field label="Scadenza bollo">
+          <input type="date" value={tax} onChange={(e) => setTax(e.target.value)} />
+        </Field>
+      </div>
+
+      {v.plate?.trim() && (
+        <>
+          <h3 className="form-section">Verifica online</h3>
+          <p className="hint">Apre il sito ufficiale e copia la targa <b>{v.plate.trim().toUpperCase()}</b>: incollala nel modulo di verifica.</p>
+          <div className="checks">
+            {OFFICIAL_CHECKS.map((c) => (
+              <button key={c.id} type="button" className="btn" onClick={() => void check(c.url)}>
+                <span>{c.label}</span>
+                <small>{c.hint}</small>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
       {!props.isNew && <p className="hint">Eliminando il veicolo verranno rimosse anche le sue scadenze, spese e documenti.</p>}
     </Sheet>
   );

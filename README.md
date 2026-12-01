@@ -10,6 +10,8 @@ Funziona offline e i dati restano sul dispositivo.
 
 - **Garage** — auto, moto e altri veicoli con targa, anno e chilometri; per ognuno la prossima scadenza e il totale speso.
 - **Scadenze** — assicurazione, bollo, revisione, tagliando… con conto alla rovescia (“Tra 4 g”), evidenziate se vicine o scadute, e segnabili come completate.
+- **Scadenze automatiche** — inserendo immatricolazione, ultima revisione, scadenza di polizza e bollo, l’app crea le scadenze: revisione entro 4 anni dall’immatricolazione e poi ogni 2 anni, a fine mese (art. 80 CdS, auto e moto). Segnando come completata una revisione, un’assicurazione o un bollo, crea da sola la successiva.
+- **Verifica online** — pulsanti che aprono il Portale dell’Automobilista e ACI copiando la targa. Non esistono API pubbliche gratuite per leggere questi dati dalla targa, quindi la verifica resta manuale.
 - **Promemoria** — preavviso predefinito (1–30 giorni) o personalizzato per ogni scadenza; avvisi in evidenza nel Garage e contatore sulla scheda Scadenze; notifiche sul telefono; aggiunta a Google Calendar o esportazione `.ics` per qualunque calendario.
 - **Spese** — totale registrato, spesa del mese corrente, riepilogo per categoria e storico.
 - **Documenti** — libretto, polizza, ricevute, con data di scadenza e allegato (foto o PDF).
@@ -91,6 +93,7 @@ src/
   App.tsx            layout, barra superiore e navigazione a schede
   store.tsx          stato globale e persistenza
   types.ts           modelli dati (veicoli, scadenze, spese, documenti)
+  rules.ts           regole delle scadenze (revisione, rinnovi annuali), siti di verifica
   utils.ts           formattazione €/date, calcolo scadenze e riepiloghi
   reminders.ts       promemoria: calendario notifiche, file .ics, Google Calendar
   platform.ts        differenze web/Android: salvataggio file, link esterni

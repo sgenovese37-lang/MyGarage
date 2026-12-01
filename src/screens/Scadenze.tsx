@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useGarage, useVehicleName } from '../store';
 import type { Deadline } from '../types';
 import { deadlineStatus, formatDate, sortDeadlines, todayIso, uid } from '../utils';
@@ -9,6 +9,7 @@ import { RemindersSheet } from '../components/RemindersSheet';
 import { BellIcon } from '../components/Icons';
 import { buildIcs, googleCalendarUrl, REMIND_OPTIONS, saveIcs } from '../reminders';
 import { openExternal } from '../platform';
+import { completeDeadline, deadlineKind } from '../rules';
 
 const SUGGESTIONS = ['Assicurazione', 'Bollo', 'Revisione', 'Tagliando', 'Cambio gomme'];
 
@@ -17,6 +18,13 @@ export function Scadenze() {
   const vehicleName = useVehicleName();
   const [editing, setEditing] = useState<Deadline | null>(null);
   const [showReminders, setShowReminders] = useState(false);
+  const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(''), 5000);
+    return () => clearTimeout(t);
+  }, [notice]);
   const defaultDays = data.settings.remindDaysBefore;
   const isNew = editing ? !data.deadlines.some((d) => d.id === editing.id) : false;
 
@@ -28,8 +36,22 @@ export function Scadenze() {
     setEditing(null);
   };
 
+  /** Completa la scadenza (salvando le modifiche fatte nel modulo) e crea la successiva */
+  const complete = (d: Deadline) => {
+    const saved = { ...data, deadlines: data.deadlines.map((x) => (x.id === d.id ? { ...d, title: d.title.trim() } : x)) };
+    const { data: next, next: created } = completeDeadline(saved, d.id);
+    update(() => next);
+    setEditing(null);
+    if (created) setNotice(`Creata la prossima scadenza: ${created.title}, ${formatDate(created.date)}`);
+  };
+
   return (
     <>
+      {notice && (
+        <div className="toast" role="status" onClick={() => setNotice('')}>
+          {notice}
+        </div>
+      )}
       <div className="page-head">
         <h1>Scadenze</h1>
         {data.vehicles.length > 0 && (
@@ -66,7 +88,7 @@ export function Scadenze() {
           onSubmit={() => save({ ...editing, title: editing.title.trim() })}
           onDelete={isNew ? undefined : () => { update((d) => ({ ...d, deadlines: d.deadlines.filter((x) => x.id !== editing.id) })); setEditing(null); }}
           extraActions={!isNew && (
-            <button type="button" className="btn" onClick={() => save({ ...editing, done: !editing.done })}>
+            <button type="button" className="btn" onClick={() => (editing.done ? save({ ...editing, done: false }) : complete(editing))}>
               {editing.done ? 'Riapri' : 'Completata ✓'}
             </button>
           )}
@@ -76,6 +98,9 @@ export function Scadenze() {
             <datalist id="deadline-suggestions">{SUGGESTIONS.map((s) => <option key={s} value={s} />)}</datalist>
           </Field>
           <VehicleSelect value={editing.vehicleId} onChange={(vehicleId) => setEditing({ ...editing, vehicleId })} />
+          {!editing.done && deadlineKind(editing) && (
+            <p className="hint">Quando la segni come completata, l’app crea da sola la prossima {deadlineKind(editing) === 'revisione' ? '(tra 2 anni)' : '(tra 1 anno)'}.</p>
+          )}
           <Field label="Data">
             <input type="date" value={editing.date} onChange={(e) => setEditing({ ...editing, date: e.target.value })} required />
           </Field>

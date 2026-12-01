@@ -7,10 +7,19 @@ export interface Vehicle {
   plate?: string;
   year?: number;
   km?: number;
+  /** Data di prima immatricolazione (ISO), dal libretto */
+  registrationDate?: string;
+  /** Data dell'ultima revisione (ISO) */
+  lastInspection?: string;
 }
+
+/** Scadenze periodiche che l'app sa calcolare e rinnovare */
+export type DeadlineKind = 'revisione' | 'assicurazione' | 'bollo';
 
 export interface Deadline {
   id: string;
+  /** Tipo di scadenza periodica; se assente viene dedotto dal titolo */
+  kind?: DeadlineKind;
   vehicleId: string;
   title: string;
   /** Data ISO (YYYY-MM-DD) */

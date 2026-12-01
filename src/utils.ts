@@ -103,7 +103,7 @@ export function sampleData(today = todayIso()): GarageData {
     version: 1,
     settings: defaultSettings(),
     vehicles: [
-      { id: panda, name: 'Fiat Panda', type: 'auto', plate: 'AB123CD', year: 2019, km: 58200 },
+      { id: panda, name: 'Fiat Panda', type: 'auto', plate: 'AB123CD', year: 2019, km: 58200, registrationDate: '2019-03-14', lastInspection: shift(-640) },
       { id: sh, name: 'Honda SH 125', type: 'moto', plate: 'XY12345', year: 2021, km: 12400 },
     ],
     deadlines: [
