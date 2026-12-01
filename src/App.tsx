@@ -105,7 +105,7 @@ export function App() {
     if (!isNative()) return;
     let lastCheck = 0;
     const run = async (manual: boolean) => {
-      if (!manual && Date.now() - lastCheck < 60 * 60 * 1000) return;
+      if (!manual && Date.now() - lastCheck < 5 * 60 * 1000) return;
       lastCheck = Date.now();
       try {
         const result = await checkForUpdate();

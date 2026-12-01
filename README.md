@@ -66,7 +66,7 @@ quindi il nuovo APK si installa sopra il vecchio mantenendo i dati.
 **Installazione:** apri il link dell’APK dal telefono, scaricalo e aprilo. Alla prima installazione Android chiede di
 consentire l’installazione da “origini sconosciute” per il browser o per l’app File.
 
-**Aggiornamenti:** all’avvio (e al ritorno nell’app, al massimo una volta l’ora) l’app controlla l’ultima release su
+**Aggiornamenti:** all’avvio (e al ritorno nell’app, al massimo ogni 5 minuti) l’app controlla l’ultima release su
 GitHub. Se è più recente mostra un popup con le novità e il pulsante **AGGIORNA**: scarica l’APK con barra di
 avanzamento e apre l’installazione di Android. La prima volta Android chiede di consentire a MyGarage di installare
 app. “Più tardi” rimanda di 24 ore; da *Dati → Controlla aggiornamenti* si può verificare a mano. Le novità mostrate
