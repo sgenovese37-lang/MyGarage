@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeReminders, buildIcs, buildSchedule, googleCalendarUrl, remindDaysFor } from './reminders';
+import { activeReminders, buildIcs, buildSchedule, googleCalendarUrl, notificationId, planNative, reminderBody, remindDaysFor, type ScheduledReminder } from './reminders';
 import { defaultSettings, type Deadline, type GarageData } from './types';
 
 const dl = (id: string, date: string, extra: Partial<Deadline> = {}): Deadline => ({
@@ -66,5 +66,56 @@ describe('calendario', () => {
     const url = new URL(googleCalendarUrl(dl('a', '2026-12-04', { title: 'Assicurazione' }), 'Fiat Panda'));
     expect(url.searchParams.get('dates')).toBe('20261204/20261205');
     expect(url.searchParams.get('text')).toBe('Assicurazione – Fiat Panda');
+  });
+});
+
+describe('reminderBody', () => {
+  it('descrive quanto manca', () => {
+    expect(reminderBody('2026-12-08', '2026-12-01')).toBe('Scade tra 7 giorni (08/12/2026)');
+    expect(reminderBody('2026-12-02', '2026-12-01')).toBe('Scade domani');
+    expect(reminderBody('2026-12-01', '2026-12-01')).toBe('Scade oggi');
+    expect(reminderBody('2026-11-28', '2026-12-01')).toBe('Scaduta 3 giorni fa');
+  });
+});
+
+describe('planNative', () => {
+  const r = (key: string, fireDate: string, deadlineDate: string): ScheduledReminder => ({
+    key, fireDate, deadlineDate, title: 'Bollo', vehicle: 'Fiat Panda',
+  });
+  const at = (iso: string, h: number) => new Date(`${iso}T${String(h).padStart(2, '0')}:00:00`).getTime();
+  const now = at('2026-12-01', 12);
+
+  it('programma alle 9:00 le notifiche future', () => {
+    const p = planNative([r('a:pre', '2026-12-03', '2026-12-10'), r('a:day', '2026-12-10', '2026-12-10')], {}, [], now);
+    expect(p.notifications.map((n) => [n.key, n.at === at(n.key === 'a:pre' ? '2026-12-03' : '2026-12-10', 9)])).toEqual([['a:pre', true], ['a:day', true]]);
+    expect(p.notifications[0].body).toBe('Scade tra 7 giorni (10/12/2026)');
+    expect(p.shown).toEqual([]);
+  });
+
+  it('mostra subito una notifica arretrata, una volta sola', () => {
+    const first = planNative([r('b:pre', '2026-11-29', '2026-12-04')], {}, [], now);
+    expect(first.notifications).toHaveLength(1);
+    expect(first.notifications[0].body).toBe('Scade tra 3 giorni (04/12/2026)');
+    expect(first.notifications[0].at).toBeGreaterThan(now);
+    const second = planNative([r('b:pre', '2026-11-29', '2026-12-04')], first.scheduled, first.shown, now + 60_000);
+    expect(second.notifications).toHaveLength(0);
+  });
+
+  it('non ripete quelle già consegnate dal sistema', () => {
+    const p = planNative([r('c:pre', '2026-12-01', '2026-12-08')], { 'c:pre': at('2026-12-01', 9) }, [], now);
+    expect(p.notifications).toHaveLength(0);
+    expect(p.shown).toEqual(['c:pre']);
+  });
+
+  it('salta l’avviso anticipato se la scadenza è già arrivata', () => {
+    const p = planNative([r('d:pre', '2026-11-20', '2026-11-27'), r('d:day', '2026-11-27', '2026-11-27')], {}, [], now);
+    expect(p.notifications.map((n) => n.key)).toEqual(['d:day']);
+    expect(p.notifications[0].body).toBe('Scaduta 4 giorni fa');
+  });
+
+  it('genera id numerici stabili', () => {
+    expect(notificationId('x:2026-12-01:pre')).toBe(notificationId('x:2026-12-01:pre'));
+    expect(notificationId('x:2026-12-01:pre')).not.toBe(notificationId('x:2026-12-01:day'));
+    expect(notificationId('x')).toBeGreaterThan(0);
   });
 });

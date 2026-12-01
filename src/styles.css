@@ -24,7 +24,7 @@ h1, h2 { margin: 0; }
 .topbar {
   position: sticky; top: 0; z-index: 5;
   display: flex; align-items: center; justify-content: space-between;
-  padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+  padding: calc(12px + var(--safe-area-inset-top, env(safe-area-inset-top))) 16px 12px;
   background: color-mix(in srgb, var(--bg) 92%, transparent);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border);
@@ -32,7 +32,7 @@ h1, h2 { margin: 0; }
 .brand { display: flex; align-items: center; gap: 12px; font-size: 1.5rem; font-weight: 800; }
 .logo { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--surface-2); color: var(--accent); }
 
-.content { flex: 1; padding: 20px 16px calc(100px + env(safe-area-inset-bottom)); }
+.content { flex: 1; padding: 20px 16px calc(100px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom))); }
 
 .page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
 .page-head h1 { font-size: 2.1rem; font-weight: 800; }
@@ -80,7 +80,7 @@ button.card:active { background: var(--surface-2); }
   position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
   width: 100%; max-width: 560px; z-index: 5;
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
-  padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+  padding: 8px 8px calc(8px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
   background: var(--surface); border-top: 1px solid var(--border);
 }
 .tabbar button {
@@ -93,7 +93,7 @@ button.card:active { background: var(--surface-2); }
 .sheet {
   width: 100%; max-width: 560px; max-height: 92dvh; overflow: auto;
   background: var(--surface); border-radius: 20px 20px 0 0; border: 1px solid var(--border);
-  padding: 18px 16px calc(16px + env(safe-area-inset-bottom));
+  padding: 18px 16px calc(16px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
   animation: up 0.18s ease-out;
 }
 @keyframes up { from { transform: translateY(30px); opacity: 0; } }
@@ -113,7 +113,8 @@ button.card:active { background: var(--surface-2); }
 .error { color: var(--danger); font-weight: 700; margin: 0; }
 .stack { display: grid; gap: 10px; }
 .attachment { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.attachment a { color: var(--accent); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.attachment .link { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+.attachment .link { color: var(--accent); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .head-actions { display: flex; gap: 8px; }
 .btn.icon { width: 44px; padding: 0; }

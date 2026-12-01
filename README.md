@@ -3,7 +3,8 @@
 App mobile (PWA) per gestire i tuoi veicoli: **scadenze**, **spese** e **documenti** in un unico posto.
 Funziona offline e i dati restano sul dispositivo.
 
-**Apri l’app:** https://sgenovese37-lang.github.io/MyGarage/
+- **App Android (APK):** https://github.com/sgenovese37-lang/MyGarage/releases/latest/download/MyGarage.apk
+- **Versione web:** https://sgenovese37-lang.github.io/MyGarage/
 
 ## Funzionalità
 
@@ -19,7 +20,8 @@ Funziona offline e i dati restano sul dispositivo.
 - [React 18](https://react.dev) + TypeScript
 - [Vite](https://vitejs.dev) per sviluppo e build
 - [Vitest](https://vitest.dev) per i test
-- PWA: manifest + service worker, installabile su Android/iOS dalla schermata Home
+- [Capacitor 8](https://capacitorjs.com) per l’app Android (notifiche locali, condivisione file)
+- PWA: manifest + service worker, installabile anche dal browser
 - Salvataggio in `localStorage` (nessun backend)
 
 ## Avvio
@@ -41,7 +43,29 @@ Per provarla sul telefono nella stessa rete Wi-Fi: `npm run dev -- --host` e apr
 | `npm test`          | Test unitari                                 |
 | `npm run typecheck` | Solo controllo dei tipi                      |
 
-## Pubblicazione
+## App Android
+
+Ogni push su `main` compila un APK firmato con GitHub Actions (`.github/workflows/android.yml`) e lo pubblica
+nelle [Release](https://github.com/sgenovese37-lang/MyGarage/releases). Il numero di versione cresce a ogni build,
+quindi il nuovo APK si installa sopra il vecchio mantenendo i dati.
+
+**Installazione:** apri il link dell’APK dal telefono, scaricalo e aprilo. Alla prima installazione Android chiede di
+consentire l’installazione da “origini sconosciute” per il browser o per l’app File.
+
+**Firma:** l’APK è firmato con `android/keystore/mygarage.keystore`. La chiave deve restare sempre la stessa,
+altrimenti Android rifiuta gli aggiornamenti. Essendo nel repository, chiunque abbia accesso al codice potrebbe
+firmare un APK che il telefono accetterebbe come aggiornamento: installa solo gli APK scaricati da questa pagina.
+Per una chiave privata si possono impostare i secret `ANDROID_KEYSTORE_*` (vedi `android/app/build.gradle`), ma
+cambiandola bisogna disinstallare l’app (esportando prima il backup).
+
+Compilazione locale (serve Android Studio o l’SDK Android e JDK 21):
+
+```bash
+npm run build && npx cap sync android
+cd android && ./gradlew assembleRelease
+```
+
+## Pubblicazione web
 
 Ogni push su `main` esegue test e build e pubblica l’app su GitHub Pages
 (workflow `.github/workflows/deploy.yml`). Richiede in **Settings → Pages** la sorgente **GitHub Actions**.
@@ -51,7 +75,7 @@ Ogni push su `main` esegue test e build e pubblica l’app su GitHub Pages
 L’app non ha un server, quindi non può inviare notifiche push a orari precisi. Per questo:
 
 1. **Nell’app** le scadenze entro il preavviso (o già scadute) compaiono in cima al Garage e nel contatore della scheda Scadenze.
-2. **Notifiche**: attivabili da *Scadenze → 🔔*. Il service worker mostra un avviso a inizio preavviso e uno il giorno della scadenza, ognuno una sola volta. Partono quando apri l’app e, su Android con l’app installata, anche in background grazie a *Periodic Background Sync* (il telefono decide quando, di solito un paio di volte al giorno).
+2. **Notifiche**: attivabili da *Scadenze → 🔔*. Nell’**app Android** sono programmate nel sistema e arrivano alle 9:00 anche ad app chiusa e dopo il riavvio del telefono. Nella **versione web** il service worker mostra un avviso a inizio preavviso e uno il giorno della scadenza, ognuno una sola volta. Partono quando apri l’app e, su Android con l’app installata, anche in background grazie a *Periodic Background Sync* (il telefono decide quando, di solito un paio di volte al giorno).
 3. **Calendario**: per avvisi garantiti all’ora esatta, aggiungi la scadenza a Google Calendar o esporta il file `.ics` con avvisi alle 9:00.
 
 ## Struttura
@@ -63,9 +87,13 @@ src/
   types.ts           modelli dati (veicoli, scadenze, spese, documenti)
   utils.ts           formattazione €/date, calcolo scadenze e riepiloghi
   reminders.ts       promemoria: calendario notifiche, file .ics, Google Calendar
+  platform.ts        differenze web/Android: salvataggio file, link esterni
+  native.ts          tasto Indietro e tocco sulle notifiche nell'app Android
   screens/           Garage, Scadenze, Spese, Documenti
   components/        pannelli modali, icone, selettore veicolo
 public/              manifest, icona, service worker (offline e notifiche)
+android/             progetto Android generato da Capacitor (icone, firma, versione)
+capacitor.config.ts  configurazione dell'app Android
 ```
 
 ## Note

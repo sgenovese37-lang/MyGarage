@@ -1,0 +1,65 @@
+name: Crea APK Android
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+      VERSION_NAME: 1.0.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx cap sync android
+
+      - name: Compila e firma l'APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Rinomina
+        run: cp android/app/build/outputs/apk/release/app-release.apk MyGarage.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MyGarage-${{ env.VERSION_NAME }}
+          path: MyGarage.apk
+
+      - name: Pubblica nelle Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION_NAME }}
+          name: MyGarage ${{ env.VERSION_NAME }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          files: MyGarage.apk
+          body: |
+            **Scarica [MyGarage.apk](https://github.com/${{ github.repository }}/releases/download/v${{ env.VERSION_NAME }}/MyGarage.apk)** dal telefono e aprilo per installarlo.
+
+            Per aggiornare installa semplicemente il nuovo APK sopra quello vecchio: i dati restano.
+
+            Modifiche: ${{ github.event.head_commit.message }}

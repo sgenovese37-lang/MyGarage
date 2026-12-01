@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useGarage, useVehicleName } from '../store';
 import type { DocumentItem } from '../types';
 import { daysUntil, formatDate, uid } from '../utils';
+import { saveFile } from '../platform';
 import { Field, Sheet } from '../components/Sheet';
 import { VehicleSelect } from '../components/VehicleSelect';
 import { Empty, NeedVehicle } from '../components/Empty';
@@ -80,7 +81,13 @@ export function Documenti() {
           </Field>
           {editing.fileData && (
             <div className="attachment">
-              <a href={editing.fileData} download={editing.fileName} target="_blank" rel="noreferrer">📎 {editing.fileName}</a>
+              <button
+                type="button"
+                className="link"
+                onClick={() => void saveFile(editing.fileName ?? 'allegato', editing.fileData!.slice(5, editing.fileData!.indexOf(';')), editing.fileData!)}
+              >
+                📎 {editing.fileName}
+              </button>
               <button type="button" className="btn ghost" onClick={() => setEditing({ ...editing, fileData: undefined, fileName: undefined })}>Rimuovi</button>
             </div>
           )}

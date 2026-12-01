@@ -1,5 +1,6 @@
 import type { Deadline, GarageData } from './types';
 import { daysUntil, formatDate, todayIso } from './utils';
+import { isNative, saveFile } from './platform';
 
 export const REMIND_OPTIONS = [1, 3, 7, 15, 30] as const;
 
@@ -105,24 +106,39 @@ export function googleCalendarUrl(d: Deadline, vehicle: string): string {
   return `https://calendar.google.com/calendar/render?${params}`;
 }
 
-export function downloadIcs(content: string, fileName: string) {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([content], { type: 'text/calendar;charset=utf-8' }));
-  a.download = fileName;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+export const saveIcs = (content: string, fileName: string) => saveFile(fileName, 'text/calendar', content);
+
+/** Testo della notifica: quanto manca alla scadenza rispetto al giorno in cui viene mostrata */
+export function reminderBody(deadlineDate: string, shownOn: string): string {
+  const n = daysUntil(deadlineDate, shownOn);
+  if (n > 1) return `Scade tra ${n} giorni (${formatDate(deadlineDate)})`;
+  if (n === 1) return 'Scade domani';
+  if (n === 0) return 'Scade oggi';
+  return `Scaduta ${-n} giorni fa`;
 }
 
 // ---------- Notifiche ----------
 
-export const notificationsSupported = () =>
-  typeof window !== 'undefined' && 'Notification' in window && 'serviceWorker' in navigator;
+export type Permission = NotificationPermission | 'unsupported';
 
-export const notificationPermission = (): NotificationPermission | 'unsupported' =>
-  notificationsSupported() ? Notification.permission : 'unsupported';
+const webSupported = () => typeof window !== 'undefined' && 'Notification' in window && 'serviceWorker' in navigator;
+
+export async function getNotificationPermission(): Promise<Permission> {
+  if (isNative()) {
+    const { LocalNotifications } = await import('@capacitor/local-notifications');
+    const { display } = await LocalNotifications.checkPermissions();
+    return display === 'granted' ? 'granted' : display === 'denied' ? 'denied' : 'default';
+  }
+  return webSupported() ? Notification.permission : 'unsupported';
+}
 
 export async function requestNotifications(): Promise<boolean> {
-  if (!notificationsSupported()) return false;
+  if (isNative()) {
+    const { LocalNotifications } = await import('@capacitor/local-notifications');
+    const { display } = await LocalNotifications.requestPermissions();
+    return display === 'granted';
+  }
+  if (!webSupported()) return false;
   const result = await Notification.requestPermission();
   if (result === 'granted') await registerPeriodicCheck();
   return result === 'granted';
@@ -140,21 +156,123 @@ async function registerPeriodicCheck() {
   }
 }
 
-/**
- * Salva il calendario dei promemoria per il service worker e gli chiede di
- * mostrare quelli dovuti. Senza service worker (es. in sviluppo) non fa nulla.
- */
+/** Aggiorna le notifiche dopo ogni modifica ai dati e all'apertura dell'app */
 export async function syncReminders(data: GarageData, vehicleName: (id: string) => string) {
-  if (!('caches' in window) || !('serviceWorker' in navigator)) return;
   const schedule = data.settings.notifications ? buildSchedule(data, vehicleName) : [];
   try {
-    const cache = await caches.open(REMINDER_CACHE);
-    await cache.put(new URL(SCHEDULE_URL, location.href).href, new Response(JSON.stringify(schedule)));
-    if (!data.settings.notifications || Notification.permission !== 'granted') return;
-    const reg = await navigator.serviceWorker.getRegistration();
-    reg?.active?.postMessage({ type: 'check-reminders' });
-    void registerPeriodicCheck();
-  } catch {
-    /* archiviazione non disponibile */
+    if (isNative()) await syncNative(schedule);
+    else await syncWeb(schedule, data.settings.notifications);
+  } catch (e) {
+    console.warn('Promemoria non aggiornati', e);
   }
+}
+
+/**
+ * Web: salva il calendario per il service worker e gli chiede di mostrare
+ * quelli dovuti. Senza service worker (es. in sviluppo) non fa nulla.
+ */
+async function syncWeb(schedule: ScheduledReminder[], enabled: boolean) {
+  if (!('caches' in window) || !('serviceWorker' in navigator)) return;
+  const cache = await caches.open(REMINDER_CACHE);
+  await cache.put(new URL(SCHEDULE_URL, location.href).href, new Response(JSON.stringify(schedule)));
+  if (!enabled || !webSupported() || Notification.permission !== 'granted') return;
+  const reg = await navigator.serviceWorker.getRegistration();
+  reg?.active?.postMessage({ type: 'check-reminders' });
+  void registerPeriodicCheck();
+}
+
+// ----- App Android: notifiche programmate dal sistema, arrivano anche ad app chiusa -----
+
+const NOTIFY_HOUR = 9;
+const SCHEDULED_KEY = 'mygarage:notif-scheduled';
+const SHOWN_KEY = 'mygarage:notif-shown';
+
+function readStore<T>(key: string, fallback: T): T {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? '') as T;
+  } catch {
+    return fallback;
+  }
+}
+
+/** Id numerico stabile richiesto da Android */
+export function notificationId(key: string): number {
+  let h = 0;
+  for (let i = 0; i < key.length; i++) h = (Math.imul(31, h) + key.charCodeAt(i)) | 0;
+  return Math.abs(h) % 2_000_000_000 || 1;
+}
+
+export interface NativePlan {
+  /** Notifiche da programmare (at nel futuro) o da mostrare subito */
+  notifications: { key: string; at: number; title: string; body: string }[];
+  scheduled: Record<string, number>;
+  shown: string[];
+}
+
+/**
+ * Decide cosa programmare. Le notifiche future vengono affidate al sistema; quelle
+ * il cui momento è passato vengono mostrate subito, a meno che il sistema le abbia
+ * già consegnate (erano programmate al giro precedente) o siano già state mostrate.
+ */
+export function planNative(
+  schedule: ScheduledReminder[],
+  prevScheduled: Record<string, number>,
+  prevShown: string[],
+  now: number,
+): NativePlan {
+  const today = todayIso(new Date(now));
+  const shown = new Set(prevShown);
+  const scheduled: Record<string, number> = {};
+  const notifications: NativePlan['notifications'] = [];
+
+  for (const r of schedule) {
+    const [y, m, d] = r.fireDate.split('-').map(Number);
+    const at = new Date(y, m - 1, d, NOTIFY_HOUR).getTime();
+    const title = `${r.title} – ${r.vehicle}`;
+    if (at > now) {
+      notifications.push({ key: r.key, at, title, body: reminderBody(r.deadlineDate, r.fireDate) });
+      scheduled[r.key] = at;
+      continue;
+    }
+    if (shown.has(r.key)) continue;
+    if (prevScheduled[r.key] !== undefined && prevScheduled[r.key] <= now) {
+      shown.add(r.key); // già consegnata dal sistema
+      continue;
+    }
+    if (r.key.endsWith(':pre') && daysUntil(r.deadlineDate, today) <= 0) {
+      shown.add(r.key); // la scadenza è arrivata: basta l'avviso del giorno
+      continue;
+    }
+    notifications.push({ key: r.key, at: now + 2000, title, body: reminderBody(r.deadlineDate, today) });
+    shown.add(r.key);
+  }
+
+  const keys = new Set(schedule.map((r) => r.key));
+  return { notifications, scheduled, shown: [...shown].filter((k) => keys.has(k)) };
+}
+
+async function syncNative(schedule: ScheduledReminder[]) {
+  const { LocalNotifications } = await import('@capacitor/local-notifications');
+  const pending = await LocalNotifications.getPending();
+  if (pending.notifications.length > 0) {
+    await LocalNotifications.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) });
+  }
+  if (schedule.length === 0 || (await LocalNotifications.checkPermissions()).display !== 'granted') {
+    localStorage.setItem(SCHEDULED_KEY, '{}');
+    return;
+  }
+  const plan = planNative(schedule, readStore(SCHEDULED_KEY, {}), readStore(SHOWN_KEY, []), Date.now());
+  if (plan.notifications.length > 0) {
+    await LocalNotifications.schedule({
+      notifications: plan.notifications.map((n) => ({
+        id: notificationId(n.key),
+        title: n.title,
+        body: n.body,
+        schedule: { at: new Date(n.at), allowWhileIdle: true },
+        extra: { tab: 'scadenze' },
+      })),
+    });
+  }
+  localStorage.setItem(SCHEDULED_KEY, JSON.stringify(plan.scheduled));
+  localStorage.setItem(SHOWN_KEY, JSON.stringify(plan.shown));
 }

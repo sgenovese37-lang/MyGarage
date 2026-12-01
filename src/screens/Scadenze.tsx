@@ -7,7 +7,8 @@ import { VehicleSelect } from '../components/VehicleSelect';
 import { Empty, NeedVehicle } from '../components/Empty';
 import { RemindersSheet } from '../components/RemindersSheet';
 import { BellIcon } from '../components/Icons';
-import { buildIcs, downloadIcs, googleCalendarUrl, REMIND_OPTIONS } from '../reminders';
+import { buildIcs, googleCalendarUrl, REMIND_OPTIONS, saveIcs } from '../reminders';
+import { openExternal } from '../platform';
 
 const SUGGESTIONS = ['Assicurazione', 'Bollo', 'Revisione', 'Tagliando', 'Cambio gomme'];
 
@@ -100,14 +101,14 @@ export function Scadenze() {
           {!editing.done && editing.title.trim() && (
             <div className="calendar-links">
               <span>Aggiungi al calendario:</span>
-              <a className="btn" href={googleCalendarUrl(editing, vehicleName(editing.vehicleId))} target="_blank" rel="noreferrer">
+              <button type="button" className="btn" onClick={() => void openExternal(googleCalendarUrl(editing, vehicleName(editing.vehicleId)))}>
                 Google Calendar
-              </a>
+              </button>
               <button
                 type="button"
                 className="btn"
                 onClick={() =>
-                  downloadIcs(buildIcs([editing], vehicleName, defaultDays), `${editing.title.trim().replace(/[^\w-]+/g, '-').toLowerCase() || 'scadenza'}.ics`)
+                  void saveIcs(buildIcs([editing], vehicleName, defaultDays), `${editing.title.trim().replace(/[^\w-]+/g, '-').toLowerCase() || 'scadenza'}.ics`)
                 }
               >
                 Altro (.ics)

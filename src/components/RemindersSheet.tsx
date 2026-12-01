@@ -1,13 +1,19 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useGarage, useVehicleName } from '../store';
-import { buildIcs, downloadIcs, notificationPermission, REMIND_OPTIONS, requestNotifications } from '../reminders';
+import { buildIcs, getNotificationPermission, REMIND_OPTIONS, requestNotifications, saveIcs, type Permission } from '../reminders';
+import { isNative } from '../platform';
 import { Field, Sheet } from './Sheet';
 
 /** Impostazioni dei promemoria: preavviso, notifiche e esportazione nel calendario */
 export function RemindersSheet({ onClose }: { onClose: () => void }) {
   const { data, update } = useGarage();
   const vehicleName = useVehicleName();
-  const [permission, setPermission] = useState(notificationPermission);
+  const [permission, setPermission] = useState<Permission>('default');
+  const native = isNative();
+
+  useEffect(() => {
+    void getNotificationPermission().then(setPermission);
+  }, []);
   const { remindDaysBefore, notifications } = data.settings;
   const setSettings = (patch: Partial<typeof data.settings>) =>
     update((d) => ({ ...d, settings: { ...d.settings, ...patch } }));
@@ -15,13 +21,13 @@ export function RemindersSheet({ onClose }: { onClose: () => void }) {
   const toggleNotifications = async () => {
     if (notifications) return setSettings({ notifications: false });
     const granted = await requestNotifications();
-    setPermission(notificationPermission());
+    setPermission(await getNotificationPermission());
     if (granted) setSettings({ notifications: true });
   };
 
   const open = data.deadlines.filter((d) => !d.done);
   const exportAll = () =>
-    downloadIcs(buildIcs(open, vehicleName, remindDaysBefore), 'mygarage-scadenze.ics');
+    void saveIcs(buildIcs(open, vehicleName, remindDaysBefore), 'mygarage-scadenze.ics');
 
   return (
     <Sheet title="Promemoria" onClose={onClose}>
@@ -39,7 +45,10 @@ export function RemindersSheet({ onClose }: { onClose: () => void }) {
           <div className="setting-title">Notifiche sul telefono</div>
           <div className="sub">
             {permission === 'unsupported' && 'Non supportate da questo browser.'}
-            {permission === 'denied' && 'Bloccate: riattivale dalle impostazioni del browser per questo sito.'}
+            {permission === 'denied' &&
+              (native
+                ? 'Bloccate: riattivale da Impostazioni → App → MyGarage → Notifiche.'
+                : 'Bloccate: riattivale dalle impostazioni del browser per questo sito.')}
             {(permission === 'default' || permission === 'granted') &&
               (notifications
                 ? 'Attive: ti avviso a inizio preavviso e il giorno della scadenza.'
@@ -56,7 +65,13 @@ export function RemindersSheet({ onClose }: { onClose: () => void }) {
           onClick={toggleNotifications}
         />
       </div>
-      {notifications && (
+      {notifications && native && (
+        <p className="hint">
+          Arrivano alle 9:00 anche ad app chiusa e dopo il riavvio del telefono. Se non le ricevi, controlla che il
+          risparmio batteria non blocchi MyGarage.
+        </p>
+      )}
+      {notifications && !native && (
         <p className="hint">
           Le notifiche arrivano quando apri l’app. Con l’app installata nella schermata Home di Android,
           il telefono controlla anche in background un paio di volte al giorno. Per avvisi garantiti all’ora

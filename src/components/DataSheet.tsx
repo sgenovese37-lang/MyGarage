@@ -2,19 +2,14 @@ import { useGarage } from '../store';
 import { emptyData } from '../types';
 import { parseBackup, sampleData, todayIso } from '../utils';
 import { Sheet } from './Sheet';
+import { saveFile } from '../platform';
 
 /** Backup, ripristino e reset dei dati salvati sul dispositivo */
 export function DataSheet({ onClose }: { onClose: () => void }) {
   const { data, replace } = useGarage();
 
-  const exportJson = () => {
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `mygarage-backup-${todayIso()}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
-  };
+  const exportJson = () =>
+    void saveFile(`mygarage-backup-${todayIso()}.json`, 'application/json', JSON.stringify(data, null, 2));
 
   const importJson = async (file: File | undefined) => {
     if (!file) return;
@@ -39,7 +34,8 @@ export function DataSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet title="Dati" onClose={onClose}>
       <p className="hint">
-        I dati restano solo su questo dispositivo. Esporta un backup per non perderli o per spostarli su un altro telefono.
+        I dati restano solo su questo dispositivo. Esporta un backup (per esempio su Google Drive) per non perderli o per
+        spostarli su un altro telefono.
       </p>
       <p className="hint">
         {data.vehicles.length} veicoli · {data.deadlines.length} scadenze · {data.expenses.length} spese · {data.documents.length} documenti
