@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addYears, completeDeadline, proposedNext, deadlineKind, endOfMonthAfter, nextInspection, saveVehicleWithDeadlines } from './rules';
+import { addYears, completeDeadline, proposedNext, tireChangeDate, upcomingTireChange, deadlineKind, endOfMonthAfter, nextInspection, saveVehicleWithDeadlines } from './rules';
 import { emptyData, type Deadline, type GarageData, type Vehicle } from './types';
 
 const car: Vehicle = { id: 'v1', name: 'Fiat Panda', type: 'auto' };
@@ -105,5 +105,32 @@ describe('data della prossima scadenza scelta dall’utente', () => {
     expect(r.next).toBeUndefined();
     expect(r.data.deadlines).toHaveLength(1);
     expect(r.data.deadlines[0].done).toBe(true);
+  });
+});
+
+describe('cambio gomme stagionale', () => {
+  it('trova il prossimo cambio', () => {
+    expect(upcomingTireChange('2026-12-01')).toEqual({ kind: 'gomme_estate', date: '2027-05-15' });
+    expect(upcomingTireChange('2026-09-10')).toEqual({ kind: 'gomme_inverno', date: '2026-11-15' });
+    expect(upcomingTireChange('2026-11-15')).toEqual({ kind: 'gomme_inverno', date: '2026-11-15' });
+    expect(upcomingTireChange('2026-05-16')).toEqual({ kind: 'gomme_inverno', date: '2026-11-15' });
+    expect(tireChangeDate('gomme_estate', '2027-05-15')).toBe('2028-05-15');
+  });
+  it('crea il promemoria quando si attiva sul veicolo', () => {
+    const d = saveVehicleWithDeadlines(emptyData(), { ...car, seasonalTires: true }, {}, '2026-12-01');
+    expect(d.deadlines).toHaveLength(1);
+    expect(d.deadlines[0]).toMatchObject({ kind: 'gomme_estate', title: 'Gomme estive', date: '2027-05-15', remindDays: 31 });
+    // Salvare di nuovo non duplica
+    expect(saveVehicleWithDeadlines(d, { ...car, seasonalTires: true }, {}, '2026-12-01').deadlines).toHaveLength(1);
+    // Disattivando, il promemoria automatico sparisce
+    expect(saveVehicleWithDeadlines(d, { ...car, seasonalTires: false }, {}, '2026-12-01').deadlines).toHaveLength(0);
+  });
+  it('alterna invernali ed estive al completamento', () => {
+    const start = withData([dl('w', 'Gomme invernali', '2026-11-15', { kind: 'gomme_inverno' })]);
+    expect(proposedNext(start, start.deadlines[0], '2026-11-10')).toBe('2027-05-15');
+    const r = completeDeadline(start, 'w', '2026-11-10');
+    expect(r.next).toMatchObject({ kind: 'gomme_estate', title: 'Gomme estive', date: '2027-05-15' });
+    const r2 = completeDeadline(r.data, r.next!.id, '2027-04-20');
+    expect(r2.next).toMatchObject({ kind: 'gomme_inverno', date: '2027-11-15' });
   });
 });

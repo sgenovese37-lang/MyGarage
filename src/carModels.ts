@@ -6,6 +6,9 @@ export const BODY_TYPES = {
   berlina: 'Berlina',
   station: 'Station wagon',
   monovolume: 'Monovolume',
+  coupe: 'Coupé',
+  cabrio: 'Cabrio',
+  pickup: 'Pick-up',
   furgone: 'Furgone',
   moto: 'Moto',
   scooter: 'Scooter',
@@ -29,6 +32,10 @@ export const DEFAULT_COLOR = '#aab2bd';
 // Parole chiave dei modelli più diffusi in Italia (cercate come parole intere nel nome)
 const KEYWORDS: [BodyType, string[]][] = [
   ['scooter', ['sh', 'beverly', 'liberty', 'vespa', 'tmax', 't-max', 'xmax', 'x-max', 'nmax', 'pcx', 'agility', 'people', 'medley', 'burgman', 'forza', 'kymco', 'piaggio', 'scooter', 'zip', 'typhoon', 'x10', 'mp3']],
+  // Prima le versioni particolari: "Fiat 500 Cabrio" è una cabrio, non un'utilitaria
+  ['cabrio', ['cabrio', 'cabriolet', 'spider', 'spyder', 'roadster', 'mx-5', 'miata', 'boxster', 'z4', 'barchetta', 'convertible', 'decappottabile', 'slk', 'classe slk', 'tt roadster']],
+  ['pickup', ['hilux', 'ranger', 'l200', 'navara', 'd-max', 'dmax', 'amarok', 'pick-up', 'pickup', 'gladiator', 'tundra', 'tacoma', 'f-150', 'raptor', 'titan', 'fullback', 'musso', 'grenadier', 'cybertruck', 'bt-50', 'x-class', 'alaskan']],
+  ['coupe', ['coupe', 'coupé', 'brz', 'gr86', 'gt86', 'supra', 'mustang', 'camaro', 'corvette', '911', 'cayman', 'rcz', 'tt', 'scirocco', 'serie 4', 'serie 8', 'classe cle', 'gr yaris', 'alpine', 'a110', 'giulietta sprint', '4c', 'nissan z', '370z', '350z', 'gt-r', 'gtr', 'huracan', 'ferrari', 'f8', 'amg gt', 'r8', 'i8', 'm4']],
   ['station', ['sw', 'variant', 'touring', 'avant', 'station', 'wagon', 'estate', 'sportswagon', 'sports tourer', 'kombi', 'break', 'tourer', 'combi']],
   ['furgone', ['ducato', 'transit', 'sprinter', 'daily', 'doblo', 'doblò', 'berlingo', 'partner', 'kangoo', 'vito', 'trafic', 'master', 'boxer', 'jumper', 'caddy', 'transporter', 'fiorino', 'qubo', 'rifter', 'furgone', 'van']],
   ['monovolume', ['multipla', 'zafira', 'touran', 'sharan', 'galaxy', 's-max', 'c-max', 'scenic', 'espace', 'picasso', 'meriva', 'carens', 'alhambra', 'classe b', 'serie 2 active', 'serie 2 gran tourer', 'monovolume']],

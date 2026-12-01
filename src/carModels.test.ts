@@ -14,6 +14,15 @@ describe('bodyFromName', () => {
     expect(bodyFromName('Fiat 500X', 'auto')).toBe('suv');
     expect(bodyFromName('Fiat 500', 'auto')).toBe('utilitaria');
   });
+  it('riconosce coupé, cabrio e pick-up', () => {
+    expect(bodyFromName('Fiat 500 Cabrio', 'auto')).toBe('cabrio');
+    expect(bodyFromName('Mazda MX-5', 'auto')).toBe('cabrio');
+    expect(bodyFromName('BMW Serie 4 Coupé', 'auto')).toBe('coupe');
+    expect(bodyFromName('Audi TT', 'auto')).toBe('coupe');
+    expect(bodyFromName('Toyota Hilux', 'auto')).toBe('pickup');
+    expect(bodyFromName('Ford Ranger Raptor', 'auto')).toBe('pickup');
+    expect(bodyFromName('Peugeot 3008 GT Line', 'auto')).toBe('suv');
+  });
   it('distingue moto e scooter', () => {
     expect(bodyFromName('Honda SH 125', 'moto')).toBe('scooter');
     expect(bodyFromName('Piaggio Beverly 300', 'moto')).toBe('scooter');

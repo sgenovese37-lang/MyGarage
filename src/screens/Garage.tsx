@@ -261,6 +261,24 @@ function VehicleForm(props: {
         </Field>
       </div>
 
+      <div className="setting">
+        <div>
+          <div className="setting-title">Cambio gomme stagionale</div>
+          <div className="sub">
+            Promemoria per montare le invernali entro il 15 novembre e le estive entro il 15 maggio. L’obbligo vale dal
+            15/11 al 15/04 sulle strade dove è previsto.
+          </div>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={!!v.seasonalTires}
+          aria-label="Cambio gomme stagionale"
+          className={`switch${v.seasonalTires ? ' on' : ''}`}
+          onClick={() => setV({ ...v, seasonalTires: !v.seasonalTires })}
+        />
+      </div>
+
       {v.plate?.trim() && (
         <>
           <h3 className="form-section">Verifica online</h3>

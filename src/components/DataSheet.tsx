@@ -5,6 +5,7 @@ import { Sheet } from './Sheet';
 import { isNative, saveFile } from '../platform';
 import { useEffect, useState } from 'react';
 import { currentVersion } from '../updater';
+import { ACCENTS, THEME_LABELS, type ThemeMode } from '../theme';
 
 /** Backup, ripristino e reset dei dati salvati sul dispositivo */
 export function DataSheet({ onClose }: { onClose: () => void }) {
@@ -58,6 +59,39 @@ export function DataSheet({ onClose }: { onClose: () => void }) {
         <button type="button" className="btn danger" onClick={() => confirmReplace('Cancellare tutti i dati? L’operazione non è reversibile.', { ...emptyData(), settings: data.settings })}>
           Cancella tutto
         </button>
+      </div>
+      <div className="setting setting-col">
+        <div className="setting-title">Tema</div>
+        <div className="segmented" role="radiogroup" aria-label="Tema">
+          {(Object.keys(THEME_LABELS) as ThemeMode[]).map((t) => (
+            <button
+              key={t}
+              type="button"
+              role="radio"
+              aria-checked={data.settings.theme === t}
+              className={data.settings.theme === t ? 'on' : ''}
+              onClick={() => update((d) => ({ ...d, settings: { ...d.settings, theme: t } }))}
+            >
+              {THEME_LABELS[t]}
+            </button>
+          ))}
+        </div>
+        <div className="setting-title">Colore principale</div>
+        <div className="swatches" role="radiogroup" aria-label="Colore principale">
+          {ACCENTS.map((a) => (
+            <button
+              key={a.id}
+              type="button"
+              role="radio"
+              aria-checked={data.settings.accent === a.id}
+              aria-label={a.label}
+              title={a.label}
+              className={`swatch big${data.settings.accent === a.id ? ' on' : ''}`}
+              style={{ background: a.hex }}
+              onClick={() => update((d) => ({ ...d, settings: { ...d.settings, accent: a.id } }))}
+            />
+          ))}
+        </div>
       </div>
       <div className="setting">
         <div>

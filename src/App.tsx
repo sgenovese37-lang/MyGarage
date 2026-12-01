@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ComponentType } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState, type ComponentType } from 'react';
 import { CalendarIcon, CarIcon, CoinsIcon, FileIcon, HomeIcon } from './components/Icons';
 import { DataSheet } from './components/DataSheet';
 import { Garage } from './screens/Garage';
@@ -10,6 +10,7 @@ import { activeReminders, syncReminders } from './reminders';
 import { UpdateDialog } from './components/UpdateDialog';
 import { checkForUpdate, currentVersion, isDismissed, type AppVersion, type UpdateCheck } from './updater';
 import { Intro } from './components/Intro';
+import { applyTheme, watchSystemTheme } from './theme';
 import { WhatsNewDialog } from './components/WhatsNewDialog';
 import { markSeen, pendingNotes, type VersionNotes } from './whatsnew';
 
@@ -40,6 +41,13 @@ export function App() {
   const vehicleName = useVehicleName();
   const urgent = activeReminders(data).length;
   const [update, setUpdate] = useState<Extract<UpdateCheck, { status: 'available' }> | null>(null);
+
+  // Tema e colore principale (prima del disegno, per evitare lampi di colore)
+  const { theme, accent } = data.settings;
+  useLayoutEffect(() => {
+    applyTheme({ theme, accent });
+    return theme === 'sistema' ? watchSystemTheme(() => applyTheme({ theme, accent })) : undefined;
+  }, [theme, accent]);
 
   // Avvio: animazione → novità della versione → eventuale popup di aggiornamento
   const [introDone, setIntroDone] = useState(() => !data.settings.intro || introAlreadyShown());
