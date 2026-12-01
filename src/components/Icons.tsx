@@ -1,0 +1,27 @@
+type P = { size?: number };
+const base = (size: number) => ({
+  width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+  strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true,
+});
+
+export const CarIcon = ({ size = 28 }: P) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden fill="currentColor">
+    <path d="M5.2 10.3 6.6 6.9A2 2 0 0 1 8.5 5.6h7a2 2 0 0 1 1.9 1.3l1.4 3.4A2 2 0 0 1 20 12.2V17a1 1 0 0 1-1 1h-1.5a1 1 0 0 1-1-1v-1h-9v1a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-4.8a2 2 0 0 1 1.2-1.9Zm2-.3h9.6l-1.1-2.7a.8.8 0 0 0-.7-.5H9a.8.8 0 0 0-.7.5ZM7 14a1.3 1.3 0 1 0 0-2.6A1.3 1.3 0 0 0 7 14Zm10 0a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Z" />
+  </svg>
+);
+export const HomeIcon = ({ size = 24 }: P) => (
+  <svg {...base(size)}><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z" /><path d="M9 16h6" /></svg>
+);
+export const CalendarIcon = ({ size = 24 }: P) => (
+  <svg {...base(size)}><rect x="4" y="5.5" width="16" height="14.5" rx="2" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" /></svg>
+);
+export const CoinsIcon = ({ size = 24 }: P) => (
+  <svg {...base(size)}>
+    <ellipse cx="14" cy="6.5" rx="6" ry="2.5" /><path d="M8 6.5v3c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-3" />
+    <path d="M20 9.5v3c0 1.2-2 2.2-4.6 2.4" /><ellipse cx="9" cy="14.5" rx="5" ry="2.2" />
+    <path d="M4 14.5v3c0 1.2 2.2 2.2 5 2.2s5-1 5-2.2v-3" />
+  </svg>
+);
+export const FileIcon = ({ size = 24 }: P) => (
+  <svg {...base(size)}><path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z" /><path d="M14 3.5v5h5M9 13h6M9 16.5h6" /></svg>
+);

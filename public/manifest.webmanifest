@@ -1,0 +1,12 @@
+{
+  "name": "MyGarage",
+  "short_name": "MyGarage",
+  "description": "Gestisci veicoli, scadenze, spese e documenti",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0f17",
+  "theme_color": "#0b0f17",
+  "lang": "it",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
