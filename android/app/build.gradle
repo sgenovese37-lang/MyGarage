@@ -54,6 +54,8 @@ dependencies {
     implementation project(':capacitor-android')
     // Sblocco con impronta digitale (BiometricPlugin)
     implementation "androidx.biometric:biometric:1.1.0"
+    // Lettura del testo da foto (TextScannerPlugin), modello incluso nell'app: funziona offline
+    implementation "com.google.mlkit:text-recognition:16.0.1"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

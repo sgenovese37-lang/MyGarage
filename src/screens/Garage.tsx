@@ -11,6 +11,8 @@ import { openExternal } from '../platform';
 import { CarArt } from '../components/CarArt';
 import { VehicleAdded } from '../components/VehicleAdded';
 import { BODY_TYPES, bodyFromName, CAR_COLORS, vehicleBody, vehicleColor, type BodyType } from '../carModels';
+import { parseInsurance, parseRegistration, scanDocument, scanSupported, type RegistrationData } from '../scan';
+import { ScanReview, type ScanField } from '../components/ScanReview';
 
 const TYPE_LABEL: Record<VehicleType, string> = { auto: 'Auto', moto: 'Moto', altro: 'Altro' };
 
@@ -118,10 +120,106 @@ function VehicleForm(props: {
   const [insurance, setInsurance] = useState(props.insurance ?? '');
   const [tax, setTax] = useState(props.tax ?? '');
   const inspection = nextInspection(v);
-  // Sezione aperta se ci sono già dati (useState: non si chiude mentre l'utente scrive)
-  const [hasTech] = useState(() =>
+  // Sezione aperta se ci sono già dati
+  const [techOpen, setTechOpen] = useState(() =>
     [v.fuel, v.displacement, v.powerKw, v.gearbox, v.euroClass, v.tires, v.vin].some((x) => x !== undefined),
   );
+
+  // Lettura di libretto e polizza dalla foto
+  const [scanning, setScanning] = useState<'libretto' | 'polizza' | null>(null);
+  const [scanMsg, setScanMsg] = useState('');
+  const [review, setReview] = useState<{ title: string; fields: ScanField[]; apply: (keys: string[]) => void } | null>(null);
+
+  const scanRegistration = async () => {
+    setScanMsg('');
+    setScanning('libretto');
+    try {
+      const text = await scanDocument('Foto del libretto');
+      if (text === null) return;
+      const r = parseRegistration(text);
+      const fmtNum = (n?: number, u = '') => (n ? `${n}${u}` : '');
+      const rows: [keyof RegistrationData, string, string][] = [
+        ['name', 'Modello', r.name ?? ''],
+        ['plate', 'Targa', r.plate ?? ''],
+        ['type', 'Tipo', r.type ? TYPE_LABEL[r.type] : ''],
+        ['registrationDate', 'Immatricolazione', r.registrationDate ? formatDate(r.registrationDate) : ''],
+        ['lastInspection', 'Ultima revisione', r.lastInspection ? formatDate(r.lastInspection) : ''],
+        ['fuel', 'Alimentazione', r.fuel ?? ''],
+        ['displacement', 'Cilindrata', fmtNum(r.displacement, ' cm³')],
+        ['powerKw', 'Potenza', r.powerKw ? `${r.powerKw} kW (${kwToCv(r.powerKw)} CV)` : ''],
+        ['gearbox', 'Cambio', r.gearbox === 'automatico' ? 'Automatico' : r.gearbox === 'manuale' ? 'Manuale' : ''],
+        ['euroClass', 'Classe ambientale', r.euroClass ?? ''],
+        ['tires', 'Pneumatici', r.tires ?? ''],
+        ['vin', 'Telaio', r.vin ?? ''],
+      ];
+      const fields = rows
+        .filter(([, , value]) => value)
+        .map(([key, label, value]) => ({
+          key,
+          label,
+          value,
+          warning: key === 'plate' && v.plate && v.plate.toUpperCase() !== r.plate ? `Diversa dalla targa inserita (${v.plate.toUpperCase()})` : undefined,
+        }));
+      if (fields.length === 0) {
+        setScanMsg('Non ho trovato dati: prova con una foto più nitida, dritta e ben illuminata.');
+        return;
+      }
+      setReview({
+        title: 'Dati dal libretto',
+        fields,
+        apply: (keys) => {
+          const picked = Object.fromEntries(keys.map((k) => [k, r[k as keyof RegistrationData]]));
+          const next = { ...v, ...picked } as Vehicle;
+          if (picked.registrationDate && !v.year) next.year = Number(String(picked.registrationDate).slice(0, 4));
+          setV(next);
+          if (keys.some((k) => ['fuel', 'displacement', 'powerKw', 'gearbox', 'euroClass', 'tires', 'vin'].includes(k))) setTechOpen(true);
+          setScanMsg(`✓ Inseriti ${keys.length} dati dal libretto. Controllali e premi Salva.`);
+          setReview(null);
+        },
+      });
+    } catch (e) {
+      setScanMsg(`Lettura non riuscita: ${(e as Error).message}`);
+    } finally {
+      setScanning(null);
+    }
+  };
+
+  const scanInsurance = async () => {
+    setScanMsg('');
+    setScanning('polizza');
+    try {
+      const text = await scanDocument('Foto del certificato di assicurazione');
+      if (text === null) return;
+      const r = parseInsurance(text);
+      if (!r.expiry) {
+        setScanMsg('Non ho trovato la data di scadenza: prova con una foto più nitida del certificato.');
+        return;
+      }
+      const fields: ScanField[] = [{ key: 'expiry', label: 'Scadenza', value: formatDate(r.expiry) }];
+      if (r.plate) {
+        fields.push({
+          key: 'plate',
+          label: 'Targa sul certificato',
+          value: r.plate,
+          warning: v.plate && v.plate.toUpperCase() !== r.plate ? `Non corrisponde a ${v.plate.toUpperCase()}: è il certificato giusto?` : undefined,
+        });
+      }
+      setReview({
+        title: 'Dati dalla polizza',
+        fields,
+        apply: (keys) => {
+          if (keys.includes('expiry')) setInsurance(r.expiry!);
+          if (keys.includes('plate') && !v.plate) setV({ ...v, plate: r.plate });
+          setScanMsg(keys.includes('expiry') ? `✓ Scadenza assicurazione impostata al ${formatDate(r.expiry!)}.` : '');
+          setReview(null);
+        },
+      });
+    } catch (e) {
+      setScanMsg(`Lettura non riuscita: ${(e as Error).message}`);
+    } finally {
+      setScanning(null);
+    }
+  };
   const date = (s: string) => s || undefined;
 
   const check = async (url: string) => {
@@ -145,6 +243,12 @@ function VehicleForm(props: {
       }
       onDelete={props.isNew ? undefined : props.onDelete}
     >
+      {scanSupported() && (
+        <button type="button" className="btn scan-btn" onClick={() => void scanRegistration()} disabled={!!scanning}>
+          📷 {scanning === 'libretto' ? 'Lettura in corso…' : 'Compila dal libretto'}
+        </button>
+      )}
+      {scanMsg && <p className={`scan-status ${scanMsg.startsWith('✓') ? 'tone-done' : 'error'}`}>{scanMsg}</p>}
       <Field label="Nome">
         <input value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} placeholder="Es. Fiat Panda" required autoFocus />
       </Field>
@@ -194,7 +298,7 @@ function VehicleForm(props: {
         </Field>
       </div>
 
-      <details className="form-details" open={hasTech}>
+      <details className="form-details" open={techOpen} onToggle={(e) => setTechOpen((e.target as HTMLDetailsElement).open)}>
         <summary>Dettagli tecnici</summary>
         <p className="hint">Facoltativi: li trovi sul libretto, tra parentesi il codice del campo.</p>
         <div className="grid2">
@@ -252,6 +356,11 @@ function VehicleForm(props: {
           <span>{v.lastInspection ? '2 anni dall’ultima, a fine mese' : '4 anni dall’immatricolazione, a fine mese'}</span>
         </p>
       )}
+      {scanSupported() && (
+        <button type="button" className="btn scan-btn small" onClick={() => void scanInsurance()} disabled={!!scanning}>
+          📷 {scanning === 'polizza' ? 'Lettura in corso…' : 'Leggi la scadenza dalla polizza'}
+        </button>
+      )}
       <div className="grid2">
         <Field label="Scadenza assicurazione">
           <input type="date" value={insurance} onChange={(e) => setInsurance(e.target.value)} />
@@ -293,6 +402,8 @@ function VehicleForm(props: {
           </div>
         </>
       )}
+
+      {review && <ScanReview title={review.title} fields={review.fields} onApply={review.apply} onClose={() => setReview(null)} />}
 
       {!props.isNew && <p className="hint">Eliminando il veicolo verranno rimosse anche le sue scadenze, spese e documenti.</p>}
     </Sheet>

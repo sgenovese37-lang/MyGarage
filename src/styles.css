@@ -406,3 +406,15 @@ a.btn { text-decoration: none; color: var(--text); }
 .check input { width: 20px; height: 20px; accent-color: var(--accent); }
 .error.center { text-align: center; margin-top: 10px; }
 .lock-change { margin: 4px 0 0 auto; display: flex; }
+
+/* ---------- Lettura del libretto ---------- */
+.scan-btn { width: 100%; margin: 2px 0 14px; gap: 8px; }
+.scan-btn.small { width: auto; min-height: 38px; margin: 0 0 14px; font-size: 0.9rem; }
+.scan-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.scan-list li { padding: 10px 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); }
+.scan-list label { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 10px; cursor: pointer; }
+.scan-list input { width: 20px; height: 20px; accent-color: var(--accent); }
+.scan-label { color: var(--muted); font-weight: 700; font-size: 0.9rem; }
+.scan-list b { text-align: right; overflow-wrap: anywhere; }
+.scan-warn { margin: 6px 0 0 32px; color: var(--danger); font-size: 0.85rem; font-weight: 700; }
+.scan-status { margin: -6px 0 14px; font-weight: 700; }
