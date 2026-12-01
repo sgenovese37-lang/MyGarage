@@ -245,6 +245,15 @@ export async function scanDocument(header: string): Promise<string | null> {
     return null; // annullato
   }
   if (!photo.base64String) return null;
-  const { text } = await TextScanner.recognize({ image: photo.base64String });
-  return text;
+  try {
+    const { text } = await TextScanner.recognize({ image: photo.base64String });
+    return text;
+  } catch (e) {
+    const msg = (e as Error).message || '';
+    // Il modello di Play Services potrebbe non essere ancora stato scaricato
+    if (/download|unavailable|waiting/i.test(msg)) {
+      throw new Error('il riconoscimento del testo si sta ancora preparando. Riprova tra qualche minuto, con il telefono connesso a internet');
+    }
+    throw e;
+  }
 }

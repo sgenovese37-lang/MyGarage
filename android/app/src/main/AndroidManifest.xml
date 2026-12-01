@@ -24,6 +24,11 @@
 
         </activity>
 
+        <!-- Chiede a Play Services di scaricare subito il modello di lettura del testo -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="ocr" />
+
         <!-- Widget della schermata Home con la prossima scadenza -->
         <receiver
             android:name=".NextDeadlineWidget"
