@@ -50,10 +50,10 @@ export function DataSheet({ onClose }: { onClose: () => void }) {
           Importa backup
           <input type="file" accept="application/json,.json" hidden onChange={(e) => importJson(e.target.files?.[0])} />
         </label>
-        <button type="button" className="btn" onClick={() => confirmReplace('Sostituire i dati attuali con i dati di esempio?', sampleData())}>
+        <button type="button" className="btn" onClick={() => confirmReplace('Sostituire i dati attuali con i dati di esempio?', { ...sampleData(), settings: data.settings })}>
           Carica dati di esempio
         </button>
-        <button type="button" className="btn danger" onClick={() => confirmReplace('Cancellare tutti i dati? L’operazione non è reversibile.', emptyData())}>
+        <button type="button" className="btn danger" onClick={() => confirmReplace('Cancellare tutti i dati? L’operazione non è reversibile.', { ...emptyData(), settings: data.settings })}>
           Cancella tutto
         </button>
       </div>

@@ -5,6 +5,9 @@ import { deadlineStatus, formatDate, sortDeadlines, todayIso, uid } from '../uti
 import { Field, Sheet } from '../components/Sheet';
 import { VehicleSelect } from '../components/VehicleSelect';
 import { Empty, NeedVehicle } from '../components/Empty';
+import { RemindersSheet } from '../components/RemindersSheet';
+import { BellIcon } from '../components/Icons';
+import { buildIcs, downloadIcs, googleCalendarUrl, REMIND_OPTIONS } from '../reminders';
 
 const SUGGESTIONS = ['Assicurazione', 'Bollo', 'Revisione', 'Tagliando', 'Cambio gomme'];
 
@@ -12,6 +15,8 @@ export function Scadenze() {
   const { data, update } = useGarage();
   const vehicleName = useVehicleName();
   const [editing, setEditing] = useState<Deadline | null>(null);
+  const [showReminders, setShowReminders] = useState(false);
+  const defaultDays = data.settings.remindDaysBefore;
   const isNew = editing ? !data.deadlines.some((d) => d.id === editing.id) : false;
 
   const save = (x: Deadline) => {
@@ -27,9 +32,14 @@ export function Scadenze() {
       <div className="page-head">
         <h1>Scadenze</h1>
         {data.vehicles.length > 0 && (
+          <div className="head-actions">
+          <button className="btn subtle icon" onClick={() => setShowReminders(true)} aria-label="Promemoria" title="Promemoria">
+            <BellIcon />
+          </button>
           <button className="btn primary" onClick={() => setEditing({ id: uid(), vehicleId: data.vehicles[0].id, title: '', date: todayIso(), done: false })}>
             + Scadenza
           </button>
+          </div>
         )}
       </div>
 
@@ -68,11 +78,46 @@ export function Scadenze() {
           <Field label="Data">
             <input type="date" value={editing.date} onChange={(e) => setEditing({ ...editing, date: e.target.value })} required />
           </Field>
+          <Field label="Promemoria">
+            <select
+              value={editing.remindDays === undefined ? 'default' : editing.remindDays === null ? 'off' : String(editing.remindDays)}
+              onChange={(e) => {
+                const v = e.target.value;
+                setEditing({ ...editing, remindDays: v === 'default' ? undefined : v === 'off' ? null : Number(v) });
+              }}
+            >
+              <option value="default">Predefinito ({defaultDays === 1 ? '1 giorno' : `${defaultDays} giorni`} prima)</option>
+              {REMIND_OPTIONS.map((n) => (
+                <option key={n} value={n}>{n === 1 ? '1 giorno prima' : `${n} giorni prima`}</option>
+              ))}
+              <option value="0">Solo il giorno stesso</option>
+              <option value="off">Nessun promemoria</option>
+            </select>
+          </Field>
           <Field label="Note">
             <textarea rows={2} value={editing.notes ?? ''} onChange={(e) => setEditing({ ...editing, notes: e.target.value || undefined })} />
           </Field>
+          {!editing.done && editing.title.trim() && (
+            <div className="calendar-links">
+              <span>Aggiungi al calendario:</span>
+              <a className="btn" href={googleCalendarUrl(editing, vehicleName(editing.vehicleId))} target="_blank" rel="noreferrer">
+                Google Calendar
+              </a>
+              <button
+                type="button"
+                className="btn"
+                onClick={() =>
+                  downloadIcs(buildIcs([editing], vehicleName, defaultDays), `${editing.title.trim().replace(/[^\w-]+/g, '-').toLowerCase() || 'scadenza'}.ics`)
+                }
+              >
+                Altro (.ics)
+              </button>
+            </div>
+          )}
         </Sheet>
       )}
+
+      {showReminders && <RemindersSheet onClose={() => setShowReminders(false)} />}
     </>
   );
 }

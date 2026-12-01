@@ -17,6 +17,8 @@ export interface Deadline {
   date: string;
   done: boolean;
   notes?: string;
+  /** Giorni di preavviso: undefined = valore predefinito, null = nessun promemoria */
+  remindDays?: number | null;
 }
 
 export const EXPENSE_CATEGORIES = [
@@ -50,8 +52,18 @@ export interface DocumentItem {
   fileData?: string;
 }
 
+export interface Settings {
+  /** Preavviso predefinito per le scadenze, in giorni */
+  remindDaysBefore: number;
+  /** Notifiche del dispositivo attivate dall'utente */
+  notifications: boolean;
+}
+
+export const defaultSettings = (): Settings => ({ remindDaysBefore: 7, notifications: false });
+
 export interface GarageData {
   version: 1;
+  settings: Settings;
   vehicles: Vehicle[];
   deadlines: Deadline[];
   expenses: Expense[];
@@ -60,6 +72,7 @@ export interface GarageData {
 
 export const emptyData = (): GarageData => ({
   version: 1,
+  settings: defaultSettings(),
   vehicles: [],
   deadlines: [],
   expenses: [],

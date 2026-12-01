@@ -25,3 +25,6 @@ export const CoinsIcon = ({ size = 24 }: P) => (
 export const FileIcon = ({ size = 24 }: P) => (
   <svg {...base(size)}><path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z" /><path d="M14 3.5v5h5M9 13h6M9 16.5h6" /></svg>
 );
+export const BellIcon = ({ size = 22 }: P) => (
+  <svg {...base(size)}><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z" /><path d="M10 20.5a2 2 0 0 0 4 0" /></svg>
+);

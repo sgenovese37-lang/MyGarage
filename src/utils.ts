@@ -1,5 +1,5 @@
 import type { Deadline, Expense, GarageData } from './types';
-import { emptyData } from './types';
+import { defaultSettings, emptyData } from './types';
 
 const euro = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' });
 
@@ -81,8 +81,10 @@ export function parseBackup(json: string): GarageData {
   for (const key of ['vehicles', 'deadlines', 'expenses', 'documents'] as const) {
     if (raw[key] !== undefined && !Array.isArray(raw[key])) throw new Error(`Campo "${key}" non valido`);
   }
+  const settings = raw.settings && typeof raw.settings === 'object' ? raw.settings : {};
   return {
     ...base,
+    settings: { ...defaultSettings(), ...settings },
     vehicles: raw.vehicles ?? [],
     deadlines: raw.deadlines ?? [],
     expenses: raw.expenses ?? [],
@@ -99,6 +101,7 @@ export function sampleData(today = todayIso()): GarageData {
   const sh = uid();
   return {
     version: 1,
+    settings: defaultSettings(),
     vehicles: [
       { id: panda, name: 'Fiat Panda', type: 'auto', plate: 'AB123CD', year: 2019, km: 58200 },
       { id: sh, name: 'Honda SH 125', type: 'moto', plate: 'XY12345', year: 2021, km: 12400 },

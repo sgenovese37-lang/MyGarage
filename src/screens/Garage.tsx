@@ -4,11 +4,13 @@ import type { Vehicle, VehicleType } from '../types';
 import { deadlineStatus, formatEuro, sortDeadlines, uid } from '../utils';
 import { Field, Sheet } from '../components/Sheet';
 import { Empty } from '../components/Empty';
+import { activeReminders } from '../reminders';
 
 const TYPE_LABEL: Record<VehicleType, string> = { auto: 'Auto', moto: 'Moto', altro: 'Altro' };
 
-export function Garage() {
+export function Garage({ goToDeadlines }: { goToDeadlines?: () => void }) {
   const { data, update } = useGarage();
+  const reminders = activeReminders(data);
   const [editing, setEditing] = useState<Vehicle | null>(null);
 
   const save = (v: Vehicle) =>
@@ -32,6 +34,24 @@ export function Garage() {
         <h1>Garage</h1>
         <button className="btn primary" onClick={() => setEditing({ id: uid(), name: '', type: 'auto' })}>+ Veicolo</button>
       </div>
+
+      {reminders.length > 0 && (
+        <button className="card reminder-card" onClick={goToDeadlines}>
+          <div className="title">🔔 {reminders.length === 1 ? '1 scadenza da gestire' : `${reminders.length} scadenze da gestire`}</div>
+          <ul>
+            {reminders.slice(0, 3).map((d) => {
+              const s = deadlineStatus(d);
+              return (
+                <li key={d.id}>
+                  <span>{d.title} · {data.vehicles.find((v) => v.id === d.vehicleId)?.name}</span>
+                  <b className={`tone-${s.tone}`}>{s.label}</b>
+                </li>
+              );
+            })}
+          </ul>
+          {reminders.length > 3 && <div className="sub">e altre {reminders.length - 3}…</div>}
+        </button>
+      )}
 
       {data.vehicles.length === 0 && <Empty>Nessun veicolo. Aggiungi la tua prima auto o moto.</Empty>}
 
