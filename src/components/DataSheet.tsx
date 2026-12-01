@@ -95,6 +95,9 @@ export function DataSheet({ onClose }: { onClose: () => void }) {
           ))}
         </div>
       </div>
+      <button type="button" className="btn ghost lock-change" onClick={() => { onClose(); window.dispatchEvent(new Event('mygarage:onboarding')); }}>
+        Rivedi il benvenuto
+      </button>
       <LockSettings />
       <WidgetSettings />
       <div className="setting">

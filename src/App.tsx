@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useState, type ComponentType } from 'react';
 import { CalendarIcon, CarIcon, CoinsIcon, FileIcon, HomeIcon } from './components/Icons';
 import { DataSheet } from './components/DataSheet';
-import { Garage } from './screens/Garage';
+import { Garage, type NewVehicleRequest } from './screens/Garage';
+import { Onboarding, type OnboardingStep } from './components/Onboarding';
+import { requestNotifications } from './reminders';
+import { sampleData } from './utils';
+import { accentById } from './theme';
 import { Scadenze } from './screens/Scadenze';
 import { Spese } from './screens/Spese';
 import { Documenti } from './screens/Documenti';
@@ -40,7 +44,27 @@ const fromHash = (): TabId => (TABS.find((t) => `#${t.id}` === location.hash)?.i
 export function App() {
   const [tab, setTab] = useState<TabId>(fromHash);
   const [showData, setShowData] = useState(false);
-  const { data } = useGarage();
+  const { data, update: updateData, replace } = useGarage();
+
+  // Benvenuto guidato: solo al primo avvio, senza veicoli
+  const [onb, setOnb] = useState<OnboardingStep | null>(() =>
+    !data.settings.onboarded && data.vehicles.length === 0 ? 'welcome' : null,
+  );
+  const [onbVehicle, setOnbVehicle] = useState<string>();
+  const [vehicleRequest, setVehicleRequest] = useState<NewVehicleRequest | null>(null);
+  useEffect(() => {
+    const replay = () => {
+      setShowData(false);
+      setOnbVehicle(undefined);
+      setOnb('welcome');
+    };
+    window.addEventListener('mygarage:onboarding', replay);
+    return () => window.removeEventListener('mygarage:onboarding', replay);
+  }, []);
+  const finishOnboarding = useCallback(() => {
+    updateData((d) => ({ ...d, settings: { ...d.settings, onboarded: true } }));
+    setOnb(null);
+  }, [updateData]);
   const vehicleName = useVehicleName();
   const urgent = activeReminders(data).length;
   const [update, setUpdate] = useState<Extract<UpdateCheck, { status: 'available' }> | null>(null);
@@ -165,7 +189,21 @@ export function App() {
       </header>
 
       <main className="content">
-        {tab === 'garage' ? <Garage goToDeadlines={() => go('scadenze')} /> : <Screen />}
+        {tab === 'garage' ? (
+          <Garage
+            goToDeadlines={() => go('scadenze')}
+            request={vehicleRequest}
+            onRequestDone={(v) => {
+              setVehicleRequest(null);
+              if (v) {
+                setOnbVehicle(v.name);
+                setOnb('notify');
+              } else setOnb('welcome');
+            }}
+          />
+        ) : (
+          <Screen />
+        )}
       </main>
 
       <nav className="tabbar" aria-label="Sezioni">
@@ -182,9 +220,34 @@ export function App() {
 
       {showData && <DataSheet onClose={() => setShowData(false)} />}
       {!introDone && <Intro onDone={finishIntro} />}
+      {introDone && !lock && onb && onb !== 'vehicle' && (
+        <Onboarding
+          step={onb}
+          accent={accentById(data.settings.accent).hex}
+          vehicleName={onbVehicle}
+          onNext={() => setOnb(onb === 'notify' ? 'done' : 'notify')}
+          onAddVehicle={(scan) => {
+            go('garage');
+            setOnb('vehicle');
+            setVehicleRequest({ key: Date.now(), scan });
+          }}
+          onSample={() => {
+            replace({ ...sampleData(), settings: data.settings });
+            setOnbVehicle(undefined);
+            setOnb('notify');
+          }}
+          onEnableNotifications={async () => {
+            const ok = await requestNotifications();
+            if (ok) updateData((d) => ({ ...d, settings: { ...d.settings, notifications: true } }));
+            return ok;
+          }}
+          onSkip={finishOnboarding}
+          onFinish={finishOnboarding}
+        />
+      )}
       {introDone && lock && <LockScreen config={lock} onUnlock={() => setLock(null)} />}
       {whatsNew && <WhatsNewDialog releases={whatsNew.releases} onClose={closeWhatsNew} />}
-      {update && introDone && unlocked && whatsNewChecked && !whatsNew && <UpdateDialog current={update.current} release={update.release} onClose={() => setUpdate(null)} />}
+      {update && introDone && unlocked && !onb && whatsNewChecked && !whatsNew && <UpdateDialog current={update.current} release={update.release} onClose={() => setUpdate(null)} />}
     </div>
   );
 }

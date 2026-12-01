@@ -96,9 +96,11 @@ export interface Settings {
   accent: string;
   /** Widget della schermata Home (app Android) */
   widget: boolean;
+  /** Benvenuto guidato già completato o saltato */
+  onboarded: boolean;
 }
 
-export const defaultSettings = (): Settings => ({ remindDaysBefore: 7, notifications: false, intro: true, theme: 'scuro', accent: 'arancione', widget: false });
+export const defaultSettings = (): Settings => ({ remindDaysBefore: 7, notifications: false, intro: true, theme: 'scuro', accent: 'arancione', widget: false, onboarded: false });
 
 export interface GarageData {
   version: 1;

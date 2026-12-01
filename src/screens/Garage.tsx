@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useGarage } from '../store';
 import { FUELS, type Fuel, type Vehicle, type VehicleType } from '../types';
 import { deadlineStatus, formatEuro, kwToCv, sortDeadlines, techSummary, uid } from '../utils';
@@ -17,12 +17,32 @@ import { FuelSheet } from '../components/FuelSheet';
 
 const TYPE_LABEL: Record<VehicleType, string> = { auto: 'Auto', moto: 'Moto', altro: 'Altro' };
 
-export function Garage({ goToDeadlines }: { goToDeadlines?: () => void }) {
+/** Richiesta dal benvenuto guidato di aprire la scheda di un nuovo veicolo */
+export interface NewVehicleRequest {
+  key: number;
+  scan: boolean;
+}
+
+export function Garage({ goToDeadlines, request, onRequestDone }: {
+  goToDeadlines?: () => void;
+  request?: NewVehicleRequest | null;
+  /** added = true se il veicolo è stato salvato (dopo l'animazione) */
+  onRequestDone?: (added: Vehicle | null) => void;
+}) {
   const { data, update } = useGarage();
   const reminders = activeReminders(data);
   const [editing, setEditing] = useState<Vehicle | null>(null);
   const [added, setAdded] = useState<Vehicle | null>(null);
   const [showFuel, setShowFuel] = useState(false);
+  const [autoScan, setAutoScan] = useState(false);
+  const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    if (!request) return;
+    setAutoScan(request.scan);
+    setPending(true);
+    setEditing({ id: uid(), name: '', type: 'auto' });
+  }, [request]);
 
   const save = (v: Vehicle, dates: VehicleDates) => {
     const isNew = !data.vehicles.some((x) => x.id === v.id);
@@ -108,13 +128,32 @@ export function Garage({ goToDeadlines }: { goToDeadlines?: () => void }) {
           insurance={openDeadlineOf(data.deadlines, editing.id, 'assicurazione')?.date}
           tax={openDeadlineOf(data.deadlines, editing.id, 'bollo')?.date}
           isNew={!data.vehicles.some((v) => v.id === editing.id)}
-          onClose={() => setEditing(null)}
-          onSave={(v, dates) => { save(v, dates); setEditing(null); }}
+          autoScan={autoScan}
+          onClose={() => {
+            setEditing(null);
+            setAutoScan(false);
+            if (pending) {
+              setPending(false);
+              onRequestDone?.(null);
+            }
+          }}
+          onSave={(v, dates) => { save(v, dates); setEditing(null); setAutoScan(false); }}
           onDelete={() => { remove(editing.id); setEditing(null); }}
         />
       )}
 
-      {added && <VehicleAdded vehicle={added} onDone={() => setAdded(null)} />}
+      {added && (
+        <VehicleAdded
+          vehicle={added}
+          onDone={() => {
+            setAdded(null);
+            if (pending) {
+              setPending(false);
+              onRequestDone?.(added);
+            }
+          }}
+        />
+      )}
       {showFuel && <FuelSheet onClose={() => setShowFuel(false)} />}
     </>
   );
@@ -125,6 +164,8 @@ function VehicleForm(props: {
   insurance?: string;
   tax?: string;
   isNew: boolean;
+  /** Apre subito la fotocamera per leggere il libretto (benvenuto guidato) */
+  autoScan?: boolean;
   onClose: () => void;
   onSave: (v: Vehicle, dates: VehicleDates) => void;
   onDelete: () => void;
@@ -196,6 +237,11 @@ function VehicleForm(props: {
       setScanning(null);
     }
   };
+
+  useEffect(() => {
+    if (props.autoScan && scanSupported()) void scanRegistration();
+    // solo all'apertura
+  }, []);
 
   const scanInsurance = async () => {
     setScanMsg('');
