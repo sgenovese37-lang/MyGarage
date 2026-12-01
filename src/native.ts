@@ -7,7 +7,7 @@ export async function initNative() {
 
   // Tasto Indietro: chiude il pannello aperto, poi torna al Garage, poi esce
   await App.addListener('backButton', () => {
-    if (document.querySelector('.sheet')) {
+    if (document.querySelector('.sheet, .dialog')) {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     } else if (location.hash && location.hash !== '#garage') {
       location.hash = '#garage';

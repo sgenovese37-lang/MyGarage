@@ -52,6 +52,12 @@ quindi il nuovo APK si installa sopra il vecchio mantenendo i dati.
 **Installazione:** apri il link dell’APK dal telefono, scaricalo e aprilo. Alla prima installazione Android chiede di
 consentire l’installazione da “origini sconosciute” per il browser o per l’app File.
 
+**Aggiornamenti:** all’avvio (e al ritorno nell’app, al massimo una volta l’ora) l’app controlla l’ultima release su
+GitHub. Se è più recente mostra un popup con le novità e il pulsante **AGGIORNA**: scarica l’APK con barra di
+avanzamento e apre l’installazione di Android. La prima volta Android chiede di consentire a MyGarage di installare
+app. “Più tardi” rimanda di 24 ore; da *Dati → Controlla aggiornamenti* si può verificare a mano. Le novità mostrate
+sono il messaggio del commit che ha generato la build. Plugin nativo: `AppUpdaterPlugin.java`, logica: `src/updater.ts`.
+
 **Firma:** l’APK è firmato con `android/keystore/mygarage.keystore`. La chiave deve restare sempre la stessa,
 altrimenti Android rifiuta gli aggiornamenti. Essendo nel repository, chiunque abbia accesso al codice potrebbe
 firmare un APK che il telefono accetterebbe come aggiornamento: installa solo gli APK scaricati da questa pagina.
@@ -89,6 +95,7 @@ src/
   reminders.ts       promemoria: calendario notifiche, file .ics, Google Calendar
   platform.ts        differenze web/Android: salvataggio file, link esterni
   native.ts          tasto Indietro e tocco sulle notifiche nell'app Android
+  updater.ts         controllo aggiornamenti dell'app Android (release GitHub)
   screens/           Garage, Scadenze, Spese, Documenti
   components/        pannelli modali, icone, selettore veicolo
 public/              manifest, icona, service worker (offline e notifiche)

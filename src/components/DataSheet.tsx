@@ -2,11 +2,17 @@ import { useGarage } from '../store';
 import { emptyData } from '../types';
 import { parseBackup, sampleData, todayIso } from '../utils';
 import { Sheet } from './Sheet';
-import { saveFile } from '../platform';
+import { isNative, saveFile } from '../platform';
+import { useEffect, useState } from 'react';
+import { currentVersion } from '../updater';
 
 /** Backup, ripristino e reset dei dati salvati sul dispositivo */
 export function DataSheet({ onClose }: { onClose: () => void }) {
   const { data, replace } = useGarage();
+  const [version, setVersion] = useState('');
+  useEffect(() => {
+    void currentVersion().then((v) => v && setVersion(v.name));
+  }, []);
 
   const exportJson = () =>
     void saveFile(`mygarage-backup-${todayIso()}.json`, 'application/json', JSON.stringify(data, null, 2));
@@ -53,6 +59,17 @@ export function DataSheet({ onClose }: { onClose: () => void }) {
           Cancella tutto
         </button>
       </div>
+      {isNative() && (
+        <div className="setting">
+          <div>
+            <div className="setting-title">Versione app</div>
+            <div className="sub">{version || '…'}</div>
+          </div>
+          <button type="button" className="btn" onClick={() => { onClose(); window.dispatchEvent(new Event('mygarage:check-update')); }}>
+            Controlla aggiornamenti
+          </button>
+        </div>
+      )}
     </Sheet>
   );
 }

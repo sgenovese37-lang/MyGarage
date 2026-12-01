@@ -7,6 +7,9 @@ import { Spese } from './screens/Spese';
 import { Documenti } from './screens/Documenti';
 import { useGarage, useVehicleName } from './store';
 import { activeReminders, syncReminders } from './reminders';
+import { UpdateDialog } from './components/UpdateDialog';
+import { checkForUpdate, isDismissed, type UpdateCheck } from './updater';
+import { isNative } from './platform';
 
 const TABS = [
   { id: 'garage', label: 'Garage', Icon: HomeIcon, Screen: Garage },
@@ -24,6 +27,35 @@ export function App() {
   const { data } = useGarage();
   const vehicleName = useVehicleName();
   const urgent = activeReminders(data).length;
+  const [update, setUpdate] = useState<Extract<UpdateCheck, { status: 'available' }> | null>(null);
+
+  // Aggiornamenti dell'app Android: controllo all'avvio, al ritorno nell'app e su richiesta (Dati)
+  useEffect(() => {
+    if (!isNative()) return;
+    let lastCheck = 0;
+    const run = async (manual: boolean) => {
+      if (!manual && Date.now() - lastCheck < 60 * 60 * 1000) return;
+      lastCheck = Date.now();
+      try {
+        const result = await checkForUpdate();
+        if (result.status === 'available' && (manual || !isDismissed(result.release.versionCode))) setUpdate(result);
+        else if (manual && result.status === 'up-to-date') alert(`Hai già l’ultima versione (${result.current.name}).`);
+      } catch (e) {
+        if (manual) alert(`Impossibile controllare gli aggiornamenti: ${(e as Error).message}`);
+      }
+    };
+    void run(false);
+    const onManual = () => void run(true);
+    window.addEventListener('mygarage:check-update', onManual);
+    let resume: { remove: () => Promise<void> } | undefined;
+    void import('@capacitor/app').then(({ App }) =>
+      App.addListener('resume', () => void run(false)).then((h) => (resume = h)),
+    );
+    return () => {
+      window.removeEventListener('mygarage:check-update', onManual);
+      void resume?.remove();
+    };
+  }, []);
 
   // Aggiorna i promemoria per il service worker a ogni modifica e all'apertura
   useEffect(() => {
@@ -77,6 +109,7 @@ export function App() {
       </nav>
 
       {showData && <DataSheet onClose={() => setShowData(false)} />}
+      {update && <UpdateDialog current={update.current} release={update.release} onClose={() => setUpdate(null)} />}
     </div>
   );
 }
