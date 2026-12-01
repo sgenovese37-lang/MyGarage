@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useGarage } from '../store';
-import type { Vehicle, VehicleType } from '../types';
-import { deadlineStatus, formatEuro, sortDeadlines, uid } from '../utils';
+import { FUELS, type Fuel, type Vehicle, type VehicleType } from '../types';
+import { deadlineStatus, formatEuro, kwToCv, sortDeadlines, techSummary, uid } from '../utils';
 import { Field, Sheet } from '../components/Sheet';
 import { Empty } from '../components/Empty';
 import { activeReminders } from '../reminders';
@@ -67,6 +67,7 @@ export function Garage({ goToDeadlines }: { goToDeadlines?: () => void }) {
                   .filter(Boolean)
                   .join(' · ')}
               </div>
+              {techSummary(v) && <div className="sub">{techSummary(v)}</div>}
               {next && (
                 <div className="sub">
                   Prossima: {next.title} · <span className={`tone-${status!.tone}`}>{status!.label}</span>
@@ -106,6 +107,10 @@ function VehicleForm(props: {
   const [insurance, setInsurance] = useState(props.insurance ?? '');
   const [tax, setTax] = useState(props.tax ?? '');
   const inspection = nextInspection(v);
+  // Sezione aperta se ci sono già dati (useState: non si chiude mentre l'utente scrive)
+  const [hasTech] = useState(() =>
+    [v.fuel, v.displacement, v.powerKw, v.gearbox, v.euroClass, v.tires, v.vin].some((x) => x !== undefined),
+  );
   const date = (s: string) => s || undefined;
 
   const check = async (url: string) => {
@@ -148,6 +153,48 @@ function VehicleForm(props: {
           <input type="number" inputMode="numeric" min={0} value={v.km ?? ''} onChange={(e) => setV({ ...v, km: num(e.target.value) })} />
         </Field>
       </div>
+
+      <details className="form-details" open={hasTech}>
+        <summary>Dettagli tecnici</summary>
+        <p className="hint">Facoltativi: li trovi sul libretto, tra parentesi il codice del campo.</p>
+        <div className="grid2">
+          <Field label="Alimentazione (P.3)">
+            <select value={v.fuel ?? ''} onChange={(e) => setV({ ...v, fuel: (e.target.value || undefined) as Fuel | undefined })}>
+              <option value="">—</option>
+              {FUELS.map((f) => <option key={f}>{f}</option>)}
+            </select>
+          </Field>
+          <Field label="Cambio">
+            <select value={v.gearbox ?? ''} onChange={(e) => setV({ ...v, gearbox: (e.target.value || undefined) as Vehicle['gearbox'] })}>
+              <option value="">—</option>
+              <option value="manuale">Manuale</option>
+              <option value="automatico">Automatico</option>
+            </select>
+          </Field>
+          <Field label="Cilindrata cm³ (P.1)">
+            <input type="number" inputMode="numeric" min={0} value={v.displacement ?? ''} onChange={(e) => setV({ ...v, displacement: num(e.target.value) })} />
+          </Field>
+          <Field label={v.powerKw ? `Potenza kW (P.2) · ${kwToCv(v.powerKw)} CV` : 'Potenza kW (P.2)'}>
+            <input type="number" inputMode="numeric" min={0} value={v.powerKw ?? ''} onChange={(e) => setV({ ...v, powerKw: num(e.target.value) })} />
+          </Field>
+        </div>
+        <Field label="Classe ambientale">
+          <input value={v.euroClass ?? ''} onChange={(e) => setV({ ...v, euroClass: e.target.value || undefined })} placeholder="Es. Euro 6D-ISC" />
+        </Field>
+        <Field label="Pneumatici">
+          <input value={v.tires ?? ''} onChange={(e) => setV({ ...v, tires: e.target.value || undefined })} placeholder="Es. 225/55 R18 90H" />
+        </Field>
+        <Field label="Numero di telaio (E)">
+          <input
+            value={v.vin ?? ''}
+            onChange={(e) => setV({ ...v, vin: e.target.value.toUpperCase() || undefined })}
+            placeholder="17 caratteri"
+            maxLength={17}
+            autoCapitalize="characters"
+            spellCheck={false}
+          />
+        </Field>
+      </details>
 
       <h3 className="form-section">Scadenze automatiche</h3>
       <p className="hint">Trovi le date sul libretto e sulla polizza. L’app crea e aggiorna da sola le scadenze.</p>

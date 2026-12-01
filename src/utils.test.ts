@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { daysUntil, deadlineStatus, expenseSummary, formatEuro, parseAmount, parseBackup, sortDeadlines } from './utils';
+import { kwToCv, techSummary, daysUntil, deadlineStatus, expenseSummary, formatEuro, parseAmount, parseBackup, sortDeadlines } from './utils';
 import type { Deadline, Expense } from './types';
 
 describe('parseAmount', () => {
@@ -59,5 +59,18 @@ describe('parseBackup', () => {
   });
   it('completa i campi mancanti', () => {
     expect(parseBackup('{"version":1}').expenses).toEqual([]);
+  });
+});
+
+describe('dettagli tecnici', () => {
+  it('converte kW in CV', () => {
+    expect(kwToCv(96)).toBe(131);
+    expect(kwToCv(74)).toBe(101);
+  });
+  it('riassume i dati disponibili', () => {
+    expect(techSummary({ fuel: 'Gasolio', displacement: 1499, powerKw: 96, gearbox: 'automatico' }).replace(/\u00a0/g, ' '))
+      .toBe('Gasolio · 1499 cm³ · 96 kW (131 CV) · Automatico');
+    expect(techSummary({ powerKw: 55 })).toBe('55 kW (75 CV)');
+    expect(techSummary({})).toBe('');
   });
 });

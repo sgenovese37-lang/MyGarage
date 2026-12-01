@@ -68,6 +68,26 @@ export function expenseSummary(list: Expense[], today = todayIso()) {
   return { total, thisMonth, categories };
 }
 
+/** kW → CV (1 kW = 1,35962 CV) */
+export const kwToCv = (kw: number) => Math.round(kw * 1.35962);
+
+/** Riassunto dei dettagli tecnici, es. "Gasolio · 1.499 cm³ · 96 kW (131 CV) · Automatico" */
+export function techSummary(v: {
+  fuel?: string;
+  displacement?: number;
+  powerKw?: number;
+  gearbox?: string;
+}): string {
+  return [
+    v.fuel,
+    v.displacement ? `${v.displacement.toLocaleString('it-IT')} cm³` : null,
+    v.powerKw ? `${v.powerKw.toLocaleString('it-IT')} kW (${kwToCv(v.powerKw)} CV)` : null,
+    v.gearbox ? v.gearbox[0].toUpperCase() + v.gearbox.slice(1) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 export const uid = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()

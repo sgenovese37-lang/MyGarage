@@ -183,3 +183,9 @@ a.btn { text-decoration: none; color: var(--text); }
   background: var(--ok); color: #06210b; font-weight: 800; box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
   animation: up 0.18s ease-out;
 }
+
+.form-details { margin: 6px 0 4px; padding-top: 14px; border-top: 1px solid var(--border); }
+.form-details summary { font-size: 1.05rem; font-weight: 800; cursor: pointer; padding: 2px 0 10px; list-style: none; display: flex; justify-content: space-between; }
+.form-details summary::-webkit-details-marker { display: none; }
+.form-details summary::after { content: '▾'; color: var(--muted); transition: transform 0.15s; }
+.form-details[open] summary::after { transform: rotate(180deg); }

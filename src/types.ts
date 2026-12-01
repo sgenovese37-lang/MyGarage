@@ -11,7 +11,23 @@ export interface Vehicle {
   registrationDate?: string;
   /** Data dell'ultima revisione (ISO) */
   lastInspection?: string;
+  /** Dettagli tecnici dal libretto (facoltativi) */
+  fuel?: Fuel;
+  /** Cilindrata in cm³ (P.1) */
+  displacement?: number;
+  /** Potenza in kW (P.2) */
+  powerKw?: number;
+  gearbox?: 'manuale' | 'automatico';
+  /** Classe ambientale, es. "Euro 6D-ISC" */
+  euroClass?: string;
+  /** Misura pneumatici, es. "225/55 R18 90H" */
+  tires?: string;
+  /** Numero di telaio (E) */
+  vin?: string;
 }
+
+export const FUELS = ['Benzina', 'Gasolio', 'GPL', 'Metano', 'Ibrida benzina', 'Ibrida gasolio', 'Ibrida plug-in', 'Elettrica', 'Altro'] as const;
+export type Fuel = (typeof FUELS)[number];
 
 /** Scadenze periodiche che l'app sa calcolare e rinnovare */
 export type DeadlineKind = 'revisione' | 'assicurazione' | 'bollo';
