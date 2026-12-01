@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { currentVersion } from '../updater';
 import { ACCENTS, THEME_LABELS, type ThemeMode } from '../theme';
 import { LockSettings } from './LockSettings';
+import { WidgetSettings } from './WidgetSettings';
 
 /** Backup, ripristino e reset dei dati salvati sul dispositivo */
 export function DataSheet({ onClose }: { onClose: () => void }) {
@@ -95,6 +96,7 @@ export function DataSheet({ onClose }: { onClose: () => void }) {
         </div>
       </div>
       <LockSettings />
+      <WidgetSettings />
       <div className="setting">
         <div>
           <div className="setting-title">Animazione di avvio</div>

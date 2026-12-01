@@ -94,9 +94,11 @@ export interface Settings {
   theme: 'scuro' | 'chiaro' | 'sistema';
   /** Colore principale (id da theme.ts) */
   accent: string;
+  /** Widget della schermata Home (app Android) */
+  widget: boolean;
 }
 
-export const defaultSettings = (): Settings => ({ remindDaysBefore: 7, notifications: false, intro: true, theme: 'scuro', accent: 'arancione' });
+export const defaultSettings = (): Settings => ({ remindDaysBefore: 7, notifications: false, intro: true, theme: 'scuro', accent: 'arancione', widget: false });
 
 export interface GarageData {
   version: 1;

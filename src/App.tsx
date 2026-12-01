@@ -13,6 +13,7 @@ import { Intro } from './components/Intro';
 import { applyTheme, watchSystemTheme } from './theme';
 import { LockScreen } from './components/LockScreen';
 import { readLock, RELOCK_AFTER_MS } from './lock';
+import { syncWidget } from './widget';
 import { WhatsNewDialog } from './components/WhatsNewDialog';
 import { markSeen, pendingNotes, type VersionNotes } from './whatsnew';
 
@@ -127,9 +128,10 @@ export function App() {
     };
   }, []);
 
-  // Aggiorna i promemoria per il service worker a ogni modifica e all'apertura
+  // Aggiorna promemoria e widget a ogni modifica e all'apertura
   useEffect(() => {
     void syncReminders(data, vehicleName);
+    void syncWidget(data, vehicleName);
   }, [data]);
 
   useEffect(() => {

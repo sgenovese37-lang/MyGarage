@@ -4,4 +4,5 @@
     <string name="title_activity_main">MyGarage</string>
     <string name="package_name">it.mygarage.app</string>
     <string name="custom_url_scheme">it.mygarage.app</string>
+    <string name="widget_description">La prossima scadenza dei tuoi veicoli, con i giorni mancanti</string>
 </resources>
