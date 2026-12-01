@@ -3,6 +3,8 @@
 App mobile (PWA) per gestire i tuoi veicoli: **scadenze**, **spese** e **documenti** in un unico posto.
 Funziona offline e i dati restano sul dispositivo.
 
+**Apri l’app:** https://sgenovese37-lang.github.io/MyGarage/
+
 ## Funzionalità
 
 - **Garage** — auto, moto e altri veicoli con targa, anno e chilometri; per ognuno la prossima scadenza e il totale speso.
@@ -37,6 +39,11 @@ Per provarla sul telefono nella stessa rete Wi-Fi: `npm run dev -- --host` e apr
 | `npm run preview`   | Serve la build di produzione                 |
 | `npm test`          | Test unitari                                 |
 | `npm run typecheck` | Solo controllo dei tipi                      |
+
+## Pubblicazione
+
+Ogni push su `main` esegue test e build e pubblica l’app su GitHub Pages
+(workflow `.github/workflows/deploy.yml`). Richiede in **Settings → Pages** la sorgente **GitHub Actions**.
 
 ## Struttura
 
