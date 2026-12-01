@@ -15,6 +15,10 @@ Niente più assicurazione dimenticata o revisione scaduta: l’app calcola le da
 - 📄 **Documenti** — Libretto, polizza e ricevute sempre con te, con foto o PDF allegati.
 - 🔒 **Privato** — Nessun account e nessuna pubblicità. Backup e ripristino con un file quando vuoi.
 
+## Immagini
+
+Le schermate mostrano dati fittizi a scopo dimostrativo: veicoli, targhe, date e importi sono inventati.
+
 ## Scarica MyGarage
 
 Gratuita, per Android 7.0 o successivo. Il link scarica sempre l’ultima versione:
