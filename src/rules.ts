@@ -87,11 +87,24 @@ export interface CompletionResult {
   next?: Deadline;
 }
 
+/** Scadenza successiva proposta, o null se non va proposta (tipo sconosciuto o già presente) */
+export function proposedNext(data: GarageData, d: Deadline, completedOn = todayIso()): string | null {
+  const kind = deadlineKind(d);
+  if (!kind || openDeadlineOf(data.deadlines.filter((x) => x.id !== d.id), d.vehicleId, kind)) return null;
+  return nextOccurrence(kind, d, completedOn);
+}
+
 /**
  * Segna una scadenza come completata. Per revisione, assicurazione e bollo crea la
  * successiva (se non ce n'è già una aperta); per la revisione aggiorna anche il veicolo.
+ * `nextDate` sostituisce la data calcolata (es. rata della polizza); null = non crearla.
  */
-export function completeDeadline(data: GarageData, id: string, completedOn = todayIso()): CompletionResult {
+export function completeDeadline(
+  data: GarageData,
+  id: string,
+  completedOn = todayIso(),
+  nextDate?: string | null,
+): CompletionResult {
   const target = data.deadlines.find((d) => d.id === id);
   if (!target || target.done) return { data };
   let deadlines = data.deadlines.map((d) => (d.id === id ? { ...d, done: true } : d));
@@ -103,13 +116,13 @@ export function completeDeadline(data: GarageData, id: string, completedOn = tod
     vehicles = vehicles.map((v) => (v.id === target.vehicleId ? { ...v, lastInspection: completedOn } : v));
   }
   let next: Deadline | undefined;
-  if (!openDeadlineOf(deadlines, target.vehicleId, kind)) {
+  if (nextDate !== null && !openDeadlineOf(deadlines, target.vehicleId, kind)) {
     next = {
       id: uid(),
       vehicleId: target.vehicleId,
       kind,
       title: target.title,
-      date: nextOccurrence(kind, target, completedOn),
+      date: nextDate || nextOccurrence(kind, target, completedOn),
       done: false,
       remindDays: target.remindDays,
     };

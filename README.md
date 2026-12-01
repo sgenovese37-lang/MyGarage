@@ -10,7 +10,7 @@ Funziona offline e i dati restano sul dispositivo.
 
 - **Garage** — auto, moto e altri veicoli con targa, anno, chilometri e dettagli tecnici dal libretto (alimentazione, cilindrata, potenza in kW e CV, cambio, classe ambientale, pneumatici, telaio); per ognuno la prossima scadenza e il totale speso.
 - **Scadenze** — assicurazione, bollo, revisione, tagliando… con conto alla rovescia (“Tra 4 g”), evidenziate se vicine o scadute, e segnabili come completate.
-- **Scadenze automatiche** — inserendo immatricolazione, ultima revisione, scadenza di polizza e bollo, l’app crea le scadenze: revisione entro 4 anni dall’immatricolazione e poi ogni 2 anni, a fine mese (art. 80 CdS, auto e moto). Segnando come completata una revisione, un’assicurazione o un bollo, crea da sola la successiva.
+- **Scadenze automatiche** — inserendo immatricolazione, ultima revisione, scadenza di polizza e bollo, l’app crea le scadenze: revisione entro 4 anni dall’immatricolazione e poi ogni 2 anni, a fine mese (art. 80 CdS, auto e moto). Segnando come completata una revisione, un’assicurazione o un bollo, chiede la data della successiva proponendo quella calcolata (utile per le polizze a rate) e la crea.
 - **Verifica online** — pulsanti che aprono il Portale dell’Automobilista e ACI copiando la targa. Non esistono API pubbliche gratuite per leggere questi dati dalla targa, quindi la verifica resta manuale.
 - **Promemoria** — preavviso predefinito (1–30 giorni) o personalizzato per ogni scadenza; avvisi in evidenza nel Garage e contatore sulla scheda Scadenze; notifiche sul telefono; aggiunta a Google Calendar o esportazione `.ics` per qualunque calendario.
 - **Spese** — totale registrato, spesa del mese corrente, riepilogo per categoria e storico.

@@ -9,7 +9,8 @@ import { RemindersSheet } from '../components/RemindersSheet';
 import { BellIcon } from '../components/Icons';
 import { buildIcs, googleCalendarUrl, REMIND_OPTIONS, saveIcs } from '../reminders';
 import { openExternal } from '../platform';
-import { completeDeadline, deadlineKind } from '../rules';
+import { completeDeadline, deadlineKind, proposedNext } from '../rules';
+import { NextDeadlineDialog } from '../components/NextDeadlineDialog';
 
 const SUGGESTIONS = ['Assicurazione', 'Bollo', 'Revisione', 'Tagliando', 'Cambio gomme'];
 
@@ -19,6 +20,7 @@ export function Scadenze() {
   const [editing, setEditing] = useState<Deadline | null>(null);
   const [showReminders, setShowReminders] = useState(false);
   const [notice, setNotice] = useState('');
+  const [askNext, setAskNext] = useState<{ deadline: Deadline; proposed: string } | null>(null);
 
   useEffect(() => {
     if (!notice) return;
@@ -36,13 +38,23 @@ export function Scadenze() {
     setEditing(null);
   };
 
-  /** Completa la scadenza (salvando le modifiche fatte nel modulo) e crea la successiva */
-  const complete = (d: Deadline) => {
+  /** Completa la scadenza (salvando le modifiche fatte nel modulo); nextDate: vedi completeDeadline */
+  const finish = (d: Deadline, nextDate?: string | null) => {
     const saved = { ...data, deadlines: data.deadlines.map((x) => (x.id === d.id ? { ...d, title: d.title.trim() } : x)) };
-    const { data: next, next: created } = completeDeadline(saved, d.id);
+    const { data: next, next: created } = completeDeadline(saved, d.id, todayIso(), nextDate);
     update(() => next);
     setEditing(null);
+    setAskNext(null);
     if (created) setNotice(`Creata la prossima scadenza: ${created.title}, ${formatDate(created.date)}`);
+  };
+
+  /** Per revisione, assicurazione e bollo chiede prima la data della prossima scadenza */
+  const complete = (d: Deadline) => {
+    const proposed = proposedNext(data, d);
+    if (proposed) {
+      setEditing(null);
+      setAskNext({ deadline: { ...d, title: d.title.trim() }, proposed });
+    } else finish(d);
   };
 
   return (
@@ -99,7 +111,7 @@ export function Scadenze() {
           </Field>
           <VehicleSelect value={editing.vehicleId} onChange={(vehicleId) => setEditing({ ...editing, vehicleId })} />
           {!editing.done && deadlineKind(editing) && (
-            <p className="hint">Quando la segni come completata, l’app crea da sola la prossima {deadlineKind(editing) === 'revisione' ? '(tra 2 anni)' : '(tra 1 anno)'}.</p>
+            <p className="hint">Quando la segni come completata, l’app ti propone la data della prossima scadenza.</p>
           )}
           <Field label="Data">
             <input type="date" value={editing.date} onChange={(e) => setEditing({ ...editing, date: e.target.value })} required />
@@ -144,6 +156,15 @@ export function Scadenze() {
       )}
 
       {showReminders && <RemindersSheet onClose={() => setShowReminders(false)} />}
+      {askNext && (
+        <NextDeadlineDialog
+          deadline={askNext.deadline}
+          vehicle={vehicleName(askNext.deadline.vehicleId)}
+          proposed={askNext.proposed}
+          onConfirm={(date) => finish(askNext.deadline, date)}
+          onCancel={() => setAskNext(null)}
+        />
+      )}
     </>
   );
 }

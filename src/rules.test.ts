@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addYears, completeDeadline, deadlineKind, endOfMonthAfter, nextInspection, saveVehicleWithDeadlines } from './rules';
+import { addYears, completeDeadline, proposedNext, deadlineKind, endOfMonthAfter, nextInspection, saveVehicleWithDeadlines } from './rules';
 import { emptyData, type Deadline, type GarageData, type Vehicle } from './types';
 
 const car: Vehicle = { id: 'v1', name: 'Fiat Panda', type: 'auto' };
@@ -84,6 +84,26 @@ describe('completeDeadline', () => {
   it('per le altre scadenze segna solo completata', () => {
     const r = completeDeadline(withData([dl('a', 'Tagliando', '2026-12-04')]), 'a');
     expect(r.next).toBeUndefined();
+    expect(r.data.deadlines[0].done).toBe(true);
+  });
+});
+
+describe('data della prossima scadenza scelta dall’utente', () => {
+  it('propone la data calcolata solo se serve', () => {
+    const data = withData([dl('a', 'Assicurazione', '2026-12-05'), dl('t', 'Tagliando', '2026-12-05')]);
+    expect(proposedNext(data, data.deadlines[0])).toBe('2027-12-05');
+    expect(proposedNext(data, data.deadlines[1])).toBeNull();
+    const withNext = withData([dl('a', 'Bollo', '2026-12-05'), dl('b', 'Bollo', '2027-12-05')]);
+    expect(proposedNext(withNext, withNext.deadlines[0])).toBeNull();
+  });
+  it('usa la data inserita (rata della polizza)', () => {
+    const r = completeDeadline(withData([dl('a', 'Assicurazione', '2026-12-05')]), 'a', '2026-12-01', '2027-04-05');
+    expect(r.next?.date).toBe('2027-04-05');
+  });
+  it('null: segna completata senza creare la successiva', () => {
+    const r = completeDeadline(withData([dl('a', 'Assicurazione', '2026-12-05')]), 'a', '2026-12-01', null);
+    expect(r.next).toBeUndefined();
+    expect(r.data.deadlines).toHaveLength(1);
     expect(r.data.deadlines[0].done).toBe(true);
   });
 });
