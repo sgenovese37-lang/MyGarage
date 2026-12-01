@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ComponentType } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState, type ComponentType } from 'react';
 import { CalendarIcon, CarIcon, CoinsIcon, FileIcon, HomeIcon } from './components/Icons';
 import { DataSheet } from './components/DataSheet';
 import { Garage } from './screens/Garage';
@@ -10,6 +10,10 @@ import { activeReminders, syncReminders } from './reminders';
 import { UpdateDialog } from './components/UpdateDialog';
 import { checkForUpdate, currentVersion, isDismissed, type AppVersion, type UpdateCheck } from './updater';
 import { Intro } from './components/Intro';
+import { applyTheme, watchSystemTheme } from './theme';
+import { LockScreen } from './components/LockScreen';
+import { readLock, RELOCK_AFTER_MS } from './lock';
+import { syncWidget } from './widget';
 import { WhatsNewDialog } from './components/WhatsNewDialog';
 import { markSeen, pendingNotes, type VersionNotes } from './whatsnew';
 
@@ -41,6 +45,13 @@ export function App() {
   const urgent = activeReminders(data).length;
   const [update, setUpdate] = useState<Extract<UpdateCheck, { status: 'available' }> | null>(null);
 
+  // Tema e colore principale (prima del disegno, per evitare lampi di colore)
+  const { theme, accent } = data.settings;
+  useLayoutEffect(() => {
+    applyTheme({ theme, accent });
+    return theme === 'sistema' ? watchSystemTheme(() => applyTheme({ theme, accent })) : undefined;
+  }, [theme, accent]);
+
   // Avvio: animazione → novità della versione → eventuale popup di aggiornamento
   const [introDone, setIntroDone] = useState(() => !data.settings.intro || introAlreadyShown());
   const finishIntro = useCallback(() => {
@@ -51,11 +62,24 @@ export function App() {
     }
     setIntroDone(true);
   }, []);
+  // Blocco con PIN: all'avvio e quando si torna nell'app dopo almeno un minuto
+  const [lock, setLock] = useState(readLock);
+  useEffect(() => {
+    let hiddenAt = 0;
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') hiddenAt = Date.now();
+      else if (hiddenAt && Date.now() - hiddenAt >= RELOCK_AFTER_MS) setLock(readLock());
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+  const unlocked = !lock;
+
   const [whatsNew, setWhatsNew] = useState<{ current: AppVersion; releases: VersionNotes[] } | null>(null);
   const [whatsNewChecked, setWhatsNewChecked] = useState(!isNative());
 
   useEffect(() => {
-    if (!introDone || whatsNewChecked) return;
+    if (!introDone || !unlocked || whatsNewChecked) return;
     void (async () => {
       try {
         const current = await currentVersion();
@@ -69,7 +93,7 @@ export function App() {
         setWhatsNewChecked(true);
       }
     })();
-  }, [introDone, whatsNewChecked, data.vehicles.length]);
+  }, [introDone, unlocked, whatsNewChecked, data.vehicles.length]);
 
   const closeWhatsNew = useCallback(() => {
     if (whatsNew) markSeen(whatsNew.current.code);
@@ -104,9 +128,10 @@ export function App() {
     };
   }, []);
 
-  // Aggiorna i promemoria per il service worker a ogni modifica e all'apertura
+  // Aggiorna promemoria e widget a ogni modifica e all'apertura
   useEffect(() => {
     void syncReminders(data, vehicleName);
+    void syncWidget(data, vehicleName);
   }, [data]);
 
   useEffect(() => {
@@ -157,8 +182,9 @@ export function App() {
 
       {showData && <DataSheet onClose={() => setShowData(false)} />}
       {!introDone && <Intro onDone={finishIntro} />}
+      {introDone && lock && <LockScreen config={lock} onUnlock={() => setLock(null)} />}
       {whatsNew && <WhatsNewDialog releases={whatsNew.releases} onClose={closeWhatsNew} />}
-      {update && introDone && whatsNewChecked && !whatsNew && <UpdateDialog current={update.current} release={update.release} onClose={() => setUpdate(null)} />}
+      {update && introDone && unlocked && whatsNewChecked && !whatsNew && <UpdateDialog current={update.current} release={update.release} onClose={() => setUpdate(null)} />}
     </div>
   );
 }

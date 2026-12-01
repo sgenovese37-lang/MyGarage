@@ -39,7 +39,7 @@ export function NextDeadlineDialog({ deadline, vehicle, proposed, onConfirm, onC
         }}
       >
         <div className="dialog-icon">✅</div>
-        <h2 id="next-title">{deadline.title} completata</h2>
+        <h2 id="next-title">{deadline.title} {kind === 'gomme_inverno' || kind === 'gomme_estate' ? 'montate' : 'completata'}</h2>
         <p className="sub">{vehicle}</p>
 
         <label className="field dialog-field">
@@ -51,6 +51,8 @@ export function NextDeadlineDialog({ deadline, vehicle, proposed, onConfirm, onC
           {kind === 'assicurazione' && 'Proposta: tra un anno. Se paghi a rate, inserisci la data “alle 24:00 del …” del nuovo certificato.'}
           {kind === 'bollo' && 'Proposta: tra un anno. Puoi correggerla se il bollo della tua regione scade in un altro mese.'}
           {kind === 'revisione' && 'Proposta: 2 anni da oggi, a fine mese. Se hai fatto la revisione in un altro giorno, correggila.'}
+          {kind === 'gomme_inverno' && 'Prossimo passo: rimontare le gomme estive, entro il 15 maggio.'}
+          {kind === 'gomme_estate' && 'Prossimo passo: montare le gomme invernali, entro il 15 novembre.'}
         </p>
 
         <div className="dialog-actions">

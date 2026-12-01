@@ -29,13 +29,15 @@ export interface Vehicle {
   /** Aspetto nel disegno: carrozzeria (se assente, dedotta dal nome) e colore */
   body?: BodyType;
   color?: string;
+  /** Promemoria per il cambio gomme invernali/estive */
+  seasonalTires?: boolean;
 }
 
 export const FUELS = ['Benzina', 'Gasolio', 'GPL', 'Metano', 'Ibrida benzina', 'Ibrida gasolio', 'Ibrida plug-in', 'Elettrica', 'Altro'] as const;
 export type Fuel = (typeof FUELS)[number];
 
 /** Scadenze periodiche che l'app sa calcolare e rinnovare */
-export type DeadlineKind = 'revisione' | 'assicurazione' | 'bollo';
+export type DeadlineKind = 'revisione' | 'assicurazione' | 'bollo' | 'gomme_inverno' | 'gomme_estate';
 
 export interface Deadline {
   id: string;
@@ -89,9 +91,14 @@ export interface Settings {
   notifications: boolean;
   /** Animazione all'avvio dell'app */
   intro: boolean;
+  theme: 'scuro' | 'chiaro' | 'sistema';
+  /** Colore principale (id da theme.ts) */
+  accent: string;
+  /** Widget della schermata Home (app Android) */
+  widget: boolean;
 }
 
-export const defaultSettings = (): Settings => ({ remindDaysBefore: 7, notifications: false, intro: true });
+export const defaultSettings = (): Settings => ({ remindDaysBefore: 7, notifications: false, intro: true, theme: 'scuro', accent: 'arancione', widget: false });
 
 export interface GarageData {
   version: 1;

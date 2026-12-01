@@ -12,7 +12,7 @@ import { openExternal } from '../platform';
 import { completeDeadline, deadlineKind, proposedNext } from '../rules';
 import { NextDeadlineDialog } from '../components/NextDeadlineDialog';
 
-const SUGGESTIONS = ['Assicurazione', 'Bollo', 'Revisione', 'Tagliando', 'Cambio gomme'];
+const SUGGESTIONS = ['Assicurazione', 'Bollo', 'Revisione', 'Tagliando', 'Gomme invernali', 'Gomme estive'];
 
 export function Scadenze() {
   const { data, update } = useGarage();

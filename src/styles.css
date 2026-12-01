@@ -9,9 +9,25 @@
   --accent-ink: #1a0c05;
   --ok: #4cc25d;
   --danger: #ff5a5a;
+  /* Colore principale usato per il testo: nel tema chiaro è più scuro per restare leggibile */
+  --accent-text: var(--accent);
   --radius: 14px;
   color-scheme: dark;
   font-family: 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Tema chiaro */
+:root[data-theme="light"] {
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --surface-2: #e9edf2;
+  --border: #d9dee6;
+  --text: #141a24;
+  --muted: #5d6776;
+  --ok: #1f9d45;
+  --danger: #d92d3a;
+  --accent-text: color-mix(in srgb, var(--accent) 68%, #000);
+  color-scheme: light;
 }
 
 * { box-sizing: border-box; }
@@ -30,7 +46,7 @@ h1, h2 { margin: 0; }
   border-bottom: 1px solid var(--border);
 }
 .brand { display: flex; align-items: center; gap: 12px; font-size: 1.5rem; font-weight: 800; }
-.logo { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--surface-2); color: var(--accent); }
+.logo { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--surface-2); color: var(--accent-text); }
 
 .content { flex: 1; padding: 20px 16px calc(100px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom))); }
 
@@ -43,7 +59,7 @@ h1, h2 { margin: 0; }
   min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--border);
   background: var(--surface-2); font-weight: 700; cursor: pointer;
 }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-size: 1.05rem; }
+.btn.primary { background: var(--accent); border-color: var(--accent-text); color: var(--accent-ink); font-size: 1.05rem; }
 .btn.subtle { background: var(--surface); }
 .btn.ghost { background: none; border-color: transparent; color: var(--muted); }
 .btn.danger { color: var(--danger); background: none; }
@@ -61,11 +77,11 @@ button.card:active { background: var(--surface-2); }
 .title { font-size: 1.2rem; font-weight: 800; }
 .sub { color: var(--muted); margin-top: 3px; }
 .amount { font-weight: 800; font-size: 1.15rem; white-space: nowrap; }
-.amount.big { color: var(--accent); font-size: 1.7rem; }
+.amount.big { color: var(--accent-text); font-size: 1.7rem; }
 .status { font-weight: 800; font-size: 1.1rem; white-space: nowrap; color: var(--muted); }
 [class^="tone-"] { white-space: nowrap; }
 .tone-done { color: var(--ok); }
-.tone-soon { color: var(--accent); }
+.tone-soon { color: var(--accent-text); }
 .tone-overdue { color: var(--danger); }
 .tone-normal { color: var(--muted); }
 
@@ -114,7 +130,7 @@ button.card:active { background: var(--surface-2); }
 .stack { display: grid; gap: 10px; }
 .attachment { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .attachment .link { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
-.attachment .link { color: var(--accent); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.attachment .link { color: var(--accent-text); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .head-actions { display: flex; gap: 8px; }
 .btn.icon { width: 44px; padding: 0; }
@@ -126,7 +142,7 @@ a.btn { text-decoration: none; color: var(--text); }
   position: absolute; top: -6px; right: -12px; min-width: 18px; height: 18px; padding: 0 5px;
   border-radius: 9px; background: var(--danger); color: #fff; font-size: 0.72rem; line-height: 18px; text-align: center;
 }
-.tabbar button.active .badge { background: var(--accent-ink); color: var(--accent); }
+.tabbar button.active .badge { background: var(--accent-ink); color: var(--accent-text); }
 
 .reminder-card { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
 .reminder-card ul { list-style: none; margin: 8px 0 0; padding: 0; }
@@ -167,11 +183,11 @@ a.btn { text-decoration: none; color: var(--text); }
 .progress { position: relative; height: 34px; margin-top: 18px; border-radius: 10px; background: var(--bg); overflow: hidden; border: 1px solid var(--border); }
 .progress i { position: absolute; inset: 0 auto 0 0; background: var(--accent); transition: width 0.2s; }
 .progress span { position: relative; line-height: 32px; font-weight: 800; mix-blend-mode: difference; color: #fff; }
-.link-btn { background: none; border: 0; padding: 0; color: var(--accent); font-weight: 800; text-decoration: underline; cursor: pointer; }
+.link-btn { background: none; border: 0; padding: 0; color: var(--accent-text); font-weight: 800; text-decoration: underline; cursor: pointer; }
 
 .form-section { font-size: 1.05rem; font-weight: 800; margin: 10px 0 6px; padding-top: 14px; border-top: 1px solid var(--border); }
 .computed { margin: -4px 0 14px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 10%, var(--bg)); }
-.computed b { color: var(--accent); }
+.computed b { color: var(--accent-text); }
 .computed span { display: block; color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
 .checks { display: grid; gap: 8px; }
 .checks .btn { flex-direction: column; align-items: flex-start; gap: 0; padding: 8px 14px; text-align: left; }
@@ -197,12 +213,12 @@ a.btn { text-decoration: none; color: var(--text); }
 .vehicle-card { display: grid; grid-template-columns: 112px 1fr; gap: 12px; align-items: center; padding: 12px 16px 12px 10px; }
 .vehicle-art { width: 112px; height: auto; display: block; }
 .vehicle-info { min-width: 0; }
-.spent { color: var(--accent); }
+.spent { color: var(--accent-text); }
 .look { margin: -2px 0 6px; }
 .look-art { display: block; width: 100%; max-width: 300px; margin: 0 auto 4px; height: auto; }
 .swatches { display: flex; flex-wrap: wrap; gap: 6px; }
 .swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--border); cursor: pointer; padding: 0; }
-.swatch.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--bg) inset; transform: scale(1.12); }
+.swatch.on { border-color: var(--accent-text); box-shadow: 0 0 0 2px var(--bg) inset; transform: scale(1.12); }
 
 /* Ruote che girano e fari accesi nelle animazioni */
 .wheel-spin { animation: wheel 0.35s linear infinite; transform-box: view-box; }
@@ -211,14 +227,14 @@ a.btn { text-decoration: none; color: var(--text); }
 /* ---------- Animazione "veicolo aggiunto" ---------- */
 .added {
   position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
-  background: radial-gradient(ellipse at 50% 45%, #1d2433 0%, var(--bg) 70%); cursor: pointer;
+  background: radial-gradient(ellipse at 50% 45%, var(--surface) 0%, var(--bg) 70%); cursor: pointer;
   animation: added-out 0.35s ease-in 2.85s forwards;
 }
 .added-scene { position: relative; }
 .added-stage { position: relative; width: min(340px, 86vw); aspect-ratio: 200 / 120; overflow: hidden; }
 .added-door {
   position: absolute; inset: 0 0 18% 0; border-radius: 10px 10px 0 0;
-  background: repeating-linear-gradient(180deg, #2a3242 0 9px, #222938 9px 11px);
+  background: repeating-linear-gradient(180deg, var(--surface-2) 0 9px, var(--border) 9px 11px);
   animation: door-up 0.7s cubic-bezier(.6,0,.3,1) 0.1s forwards;
 }
 .added-glow { position: absolute; inset: 0 0 18% 0; background: radial-gradient(ellipse at 50% 80%, color-mix(in srgb, var(--accent) 35%, transparent), transparent 70%); opacity: 0; animation: fade-in 0.6s ease 0.6s forwards; }
@@ -244,7 +260,7 @@ a.btn { text-decoration: none; color: var(--text); }
 }
 .added-text { text-align: center; opacity: 0; transform: translateY(12px); animation: text-in 0.5s ease 1.8s forwards; }
 .added-text b { display: block; font-size: 1.7rem; font-weight: 800; }
-.added-text span { color: var(--accent); font-weight: 800; font-size: 1.15rem; }
+.added-text span { color: var(--accent-text); font-weight: 800; font-size: 1.15rem; }
 @keyframes text-in { to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
@@ -256,6 +272,8 @@ a.btn { text-decoration: none; color: var(--text); }
 
 /* ---------- Animazione di avvio ---------- */
 .intro {
+  /* L'animazione di avvio resta sempre scura, come il logo */
+  --bg: #0b0f17; --surface-2: #1f2635; --muted: #98a2b3; --text: #f3f5f8; --accent-text: var(--accent); color: var(--text);
   position: fixed; inset: 0; z-index: 50; overflow: hidden; display: grid; place-items: center;
   background: var(--bg); cursor: pointer;
   animation: intro-out 0.5s cubic-bezier(.5,0,.75,0) 4.1s forwards;
@@ -306,7 +324,7 @@ a.btn { text-decoration: none; color: var(--text); }
   display: inline-block; opacity: 0; transform: translateY(26px) scale(0.8); filter: blur(4px);
   animation: letter 0.55s cubic-bezier(.2,1.3,.4,1) forwards; animation-delay: calc(1.25s + var(--i) * 0.07s);
 }
-.intro-title span.my { color: var(--accent); }
+.intro-title span.my { color: var(--accent-text); }
 @keyframes letter { to { opacity: 1; transform: none; filter: none; } }
 /* Riflesso di luce che attraversa il nome */
 .intro-title::after {
@@ -345,9 +363,77 @@ a.btn { text-decoration: none; color: var(--text); }
   position: relative; padding: 10px 12px 10px 38px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border); font-weight: 700;
   opacity: 0; transform: translateY(8px); animation: text-in 0.4s ease forwards; animation-delay: calc(0.15s + var(--i) * 0.08s);
 }
-.whatsnew-list > ul li::before { content: '✦'; position: absolute; left: 13px; top: 9px; color: var(--accent); }
+.whatsnew-list > ul li::before { content: '✦'; position: absolute; left: 13px; top: 9px; color: var(--accent-text); }
 .whatsnew-list section { margin-top: 16px; }
 .whatsnew-list h3 { font-size: 0.9rem; color: var(--muted); margin: 0 0 6px; }
 .whatsnew-list section li { color: var(--muted); padding-left: 14px; position: relative; }
 .whatsnew-list section li::before { content: '•'; position: absolute; left: 0; }
 .whatsnew-ok { width: 100%; margin-top: 18px; flex: none; }
+
+/* ---------- Impostazioni: tema e colore ---------- */
+.setting-col { flex-direction: column; align-items: stretch; gap: 10px; }
+.segmented { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border); }
+.segmented button { min-height: 38px; border: 0; border-radius: 9px; background: none; font-weight: 800; cursor: pointer; color: var(--muted); }
+.segmented button.on { background: var(--accent); color: var(--accent-ink); }
+.swatch.big { width: 32px; height: 32px; }
+
+/* ---------- Blocco con PIN ---------- */
+.lock {
+  position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  padding: calc(24px + var(--safe-area-inset-top, env(safe-area-inset-top))) 24px calc(24px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
+  background: var(--bg); text-align: center;
+}
+.lock-logo { width: 72px; height: 72px; border-radius: 20px; display: grid; place-items: center; background: var(--surface-2); color: var(--accent); margin-bottom: 8px; }
+.lock h2 { font-size: 1.5rem; font-weight: 800; }
+.lock-help { margin-top: 18px; max-width: 340px; color: var(--muted); font-size: 0.85rem; }
+.lock-help summary { cursor: pointer; font-weight: 700; }
+.pinpad { display: flex; flex-direction: column; align-items: center; gap: 22px; margin-top: 18px; }
+.pin-dots { display: flex; gap: 14px; min-height: 16px; }
+.pin-dots i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); transition: background 0.1s; }
+.pin-dots i.on { background: var(--accent); border-color: var(--accent); }
+.pin-dots.shake { animation: shake 0.4s; }
+.pin-dots.shake i { border-color: var(--danger); }
+@keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+.pin-keys { display: grid; grid-template-columns: repeat(3, 72px); gap: 14px; }
+.pin-key {
+  width: 72px; height: 72px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface);
+  font-size: 1.6rem; font-weight: 700; cursor: pointer; display: grid; place-items: center;
+}
+.pin-key:active { background: var(--surface-2); transform: scale(0.95); }
+.pin-key:disabled { opacity: 0.4; }
+.pin-key-icon { background: none; border-color: transparent; font-size: 1.4rem; color: var(--muted); }
+.check { display: flex; align-items: center; gap: 10px; margin-top: 18px; font-weight: 700; }
+.check input { width: 20px; height: 20px; accent-color: var(--accent); }
+.error.center { text-align: center; margin-top: 10px; }
+.lock-change { margin: 4px 0 0 auto; display: flex; }
+
+/* ---------- Lettura del libretto ---------- */
+.scan-btn { width: 100%; margin: 2px 0 14px; gap: 8px; }
+.scan-btn.small { width: auto; min-height: 38px; margin: 0 0 14px; font-size: 0.9rem; }
+.scan-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.scan-list li { padding: 10px 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); }
+.scan-list label { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 10px; cursor: pointer; }
+.scan-list input { width: 20px; height: 20px; accent-color: var(--accent); }
+.scan-label { color: var(--muted); font-weight: 700; font-size: 0.9rem; }
+.scan-list b { text-align: right; overflow-wrap: anywhere; }
+.scan-warn { margin: 6px 0 0 32px; color: var(--danger); font-size: 0.85rem; font-weight: 700; }
+.scan-status { margin: -6px 0 14px; font-weight: 700; }
+
+/* ---------- Distributori ---------- */
+.segmented.four { grid-template-columns: repeat(4, 1fr); margin-bottom: 10px; }
+.segmented.two { grid-template-columns: repeat(2, 1fr); }
+.fuel-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.fuel-search { width: 100%; margin-bottom: 10px; }
+.fuel-list { list-style: none; margin: 6px 0 12px; padding: 0; display: grid; gap: 8px; }
+.fuel-list li { display: grid; grid-template-columns: 78px 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border); }
+.fuel-list li.best { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--bg)); }
+.fuel-price { display: flex; flex-direction: column; align-items: flex-start; }
+.fuel-price b { font-size: 1.3rem; font-weight: 900; color: var(--accent-text); font-variant-numeric: tabular-nums; }
+.fuel-price span, .fuel-price small { color: var(--muted); font-size: 0.75rem; font-weight: 700; }
+.fuel-info { min-width: 0; }
+.fuel-info .title { font-size: 1rem; }
+.fuel-info .sub { overflow-wrap: anywhere; }
+.fuel-go { min-height: 38px; padding: 0 12px; font-size: 0.9rem; }
+.sub.small, .hint.small { font-size: 0.8rem; }
+.fuel-card { display: flex; align-items: center; gap: 12px; }
+.fuel-card .title { font-size: 1.05rem; }

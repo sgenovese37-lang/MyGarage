@@ -5,6 +5,7 @@ import { centsToInput, expenseSummary, formatDate, formatEuro, parseAmount, toda
 import { Field, Sheet } from '../components/Sheet';
 import { VehicleSelect } from '../components/VehicleSelect';
 import { Empty, NeedVehicle } from '../components/Empty';
+import { FuelSheet } from '../components/FuelSheet';
 
 type Draft = Omit<Expense, 'amountCents'> & { amount: string };
 
@@ -13,6 +14,7 @@ export function Spese() {
   const vehicleName = useVehicleName();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState('');
+  const [showFuel, setShowFuel] = useState(false);
   const isNew = draft ? !data.expenses.some((e) => e.id === draft.id) : false;
   const summary = expenseSummary(data.expenses);
   const history = [...data.expenses].sort((a, b) => b.date.localeCompare(a.date));
@@ -37,12 +39,15 @@ export function Spese() {
       <div className="page-head">
         <h1>Spese</h1>
         {data.vehicles.length > 0 && (
+          <div className="head-actions">
+          <button className="btn subtle icon" onClick={() => setShowFuel(true)} aria-label="Distributori più economici" title="Distributori più economici">⛽</button>
           <button
             className="btn primary"
             onClick={() => open({ id: uid(), vehicleId: data.vehicles[0].id, title: '', category: 'Rifornimento', amount: '', date: todayIso() })}
           >
             + Spesa
           </button>
+          </div>
         )}
       </div>
 
@@ -112,6 +117,7 @@ export function Spese() {
           {error && <p className="error">{error}</p>}
         </Sheet>
       )}
+      {showFuel && <FuelSheet onClose={() => setShowFuel(false)} />}
     </>
   );
 }

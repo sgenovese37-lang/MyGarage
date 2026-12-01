@@ -2,7 +2,8 @@ name: Crea APK Android
 
 on:
   push:
-    branches: [main]
+    # Su main pubblica una nuova versione; sui rami dev/* verifica solo che tutto compili
+    branches: [main, 'dev/**']
     # Le modifiche alla sola documentazione non generano una nuova versione
     paths-ignore: ['docs/**', 'README.md']
   workflow_dispatch:
@@ -11,7 +12,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: android
+  group: android-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -41,17 +42,29 @@ jobs:
 
       - name: Compila e firma l'APK
         working-directory: android
-        run: ./gradlew assembleRelease --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee ../gradle.log
+
+      # In caso di errore, riporta le righe principali come annotazioni (visibili anche dalle API)
+      - name: Riassunto errori di compilazione
+        if: failure()
+        run: |
+          grep -E "error:|e: |What went wrong|FAILURE|Could not|Execution failed|> " gradle.log | grep -v "^> Task" | head -40 | while IFS= read -r line; do
+            echo "::error title=gradle::$(echo "$line" | cut -c1-900)"
+          done
 
       - name: Rinomina
         run: cp android/app/build/outputs/apk/release/app-release.apk MyGarage.apk
 
       - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main'
         with:
           name: MyGarage-${{ env.VERSION_NAME }}
           path: MyGarage.apk
 
       - name: Pubblica nelle Release
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.VERSION_NAME }}
