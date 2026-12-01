@@ -13,6 +13,7 @@ import { VehicleAdded } from '../components/VehicleAdded';
 import { BODY_TYPES, bodyFromName, CAR_COLORS, vehicleBody, vehicleColor, type BodyType } from '../carModels';
 import { parseInsurance, parseRegistration, scanDocument, scanSupported, type RegistrationData } from '../scan';
 import { ScanReview, type ScanField } from '../components/ScanReview';
+import { FuelSheet } from '../components/FuelSheet';
 
 const TYPE_LABEL: Record<VehicleType, string> = { auto: 'Auto', moto: 'Moto', altro: 'Altro' };
 
@@ -21,6 +22,7 @@ export function Garage({ goToDeadlines }: { goToDeadlines?: () => void }) {
   const reminders = activeReminders(data);
   const [editing, setEditing] = useState<Vehicle | null>(null);
   const [added, setAdded] = useState<Vehicle | null>(null);
+  const [showFuel, setShowFuel] = useState(false);
 
   const save = (v: Vehicle, dates: VehicleDates) => {
     const isNew = !data.vehicles.some((x) => x.id === v.id);
@@ -59,6 +61,16 @@ export function Garage({ goToDeadlines }: { goToDeadlines?: () => void }) {
             })}
           </ul>
           {reminders.length > 3 && <div className="sub">e altre {reminders.length - 3}…</div>}
+        </button>
+      )}
+
+      {data.vehicles.length > 0 && (
+        <button className="card fuel-card" onClick={() => setShowFuel(true)}>
+          <span style={{ fontSize: '1.6rem' }} aria-hidden>⛽</span>
+          <span>
+            <span className="title" style={{ display: 'block' }}>Distributori più economici</span>
+            <span className="sub">Prezzi di oggi vicino a te</span>
+          </span>
         </button>
       )}
 
@@ -103,6 +115,7 @@ export function Garage({ goToDeadlines }: { goToDeadlines?: () => void }) {
       )}
 
       {added && <VehicleAdded vehicle={added} onDone={() => setAdded(null)} />}
+      {showFuel && <FuelSheet onClose={() => setShowFuel(false)} />}
     </>
   );
 }

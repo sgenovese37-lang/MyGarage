@@ -418,3 +418,22 @@ a.btn { text-decoration: none; color: var(--text); }
 .scan-list b { text-align: right; overflow-wrap: anywhere; }
 .scan-warn { margin: 6px 0 0 32px; color: var(--danger); font-size: 0.85rem; font-weight: 700; }
 .scan-status { margin: -6px 0 14px; font-weight: 700; }
+
+/* ---------- Distributori ---------- */
+.segmented.four { grid-template-columns: repeat(4, 1fr); margin-bottom: 10px; }
+.segmented.two { grid-template-columns: repeat(2, 1fr); }
+.fuel-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.fuel-search { width: 100%; margin-bottom: 10px; }
+.fuel-list { list-style: none; margin: 6px 0 12px; padding: 0; display: grid; gap: 8px; }
+.fuel-list li { display: grid; grid-template-columns: 78px 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border); }
+.fuel-list li.best { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--bg)); }
+.fuel-price { display: flex; flex-direction: column; align-items: flex-start; }
+.fuel-price b { font-size: 1.3rem; font-weight: 900; color: var(--accent-text); font-variant-numeric: tabular-nums; }
+.fuel-price span, .fuel-price small { color: var(--muted); font-size: 0.75rem; font-weight: 700; }
+.fuel-info { min-width: 0; }
+.fuel-info .title { font-size: 1rem; }
+.fuel-info .sub { overflow-wrap: anywhere; }
+.fuel-go { min-height: 38px; padding: 0 12px; font-size: 0.9rem; }
+.sub.small, .hint.small { font-size: 0.8rem; }
+.fuel-card { display: flex; align-items: center; gap: 12px; }
+.fuel-card .title { font-size: 1.05rem; }
