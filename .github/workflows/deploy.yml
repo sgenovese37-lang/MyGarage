@@ -3,6 +3,8 @@ name: Pubblica su GitHub Pages
 on:
   push:
     branches: [main]
+    # Le modifiche alla sola documentazione non generano una nuova versione
+    paths-ignore: ['docs/**', 'README.md']
   workflow_dispatch:
 
 permissions:

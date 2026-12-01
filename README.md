@@ -27,6 +27,11 @@ Funziona offline e i dati restano sul dispositivo.
 - PWA: manifest + service worker, installabile anche dal browser
 - Salvataggio in `localStorage` (nessun backend)
 
+## Presentazione
+
+In `docs/presentazione/` ci sono le immagini (copertina e 8 schermate in cornice) e il testo di presentazione
+in HTML (`presentazione.html`, da incollare in un sito) e in testo semplice (`testo.md`).
+
 ## Avvio
 
 ```bash

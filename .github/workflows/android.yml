@@ -3,6 +3,8 @@ name: Crea APK Android
 on:
   push:
     branches: [main]
+    # Le modifiche alla sola documentazione non generano una nuova versione
+    paths-ignore: ['docs/**', 'README.md']
   workflow_dispatch:
 
 permissions:
