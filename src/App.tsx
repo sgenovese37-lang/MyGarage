@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useState, type ComponentType } from 'react';
-import { CalendarIcon, CarIcon, CoinsIcon, FileIcon, HomeIcon } from './components/Icons';
+import { CalendarIcon, CoinsIcon, FileIcon, HomeIcon } from './components/Icons';
 import { DataSheet } from './components/DataSheet';
 import { Garage, type NewVehicleRequest } from './screens/Garage';
 import { Onboarding, type OnboardingStep } from './components/Onboarding';
@@ -52,6 +52,11 @@ export function App() {
   );
   const [onbVehicle, setOnbVehicle] = useState<string>();
   const [vehicleRequest, setVehicleRequest] = useState<NewVehicleRequest | null>(null);
+  useEffect(() => {
+    const open = () => setShowData(true);
+    window.addEventListener('mygarage:open-data', open);
+    return () => window.removeEventListener('mygarage:open-data', open);
+  }, []);
   useEffect(() => {
     const replay = () => {
       setShowData(false);
@@ -180,14 +185,6 @@ export function App() {
 
   return (
     <div className="app">
-      <header className="topbar">
-        <div className="brand">
-          <span className="logo"><CarIcon /></span>
-          <span>MyGarage</span>
-        </div>
-        <button className="btn subtle" onClick={() => setShowData(true)}>Dati</button>
-      </header>
-
       <main className="content">
         {tab === 'garage' ? (
           <Garage
@@ -213,7 +210,7 @@ export function App() {
               <Icon />
               {id === 'scadenze' && urgent > 0 && <b className="badge" aria-label={`${urgent} in scadenza`}>{urgent}</b>}
             </span>
-            <span>{label}</span>
+            <span className="tab-label">{label}</span>
           </button>
         ))}
       </nav>

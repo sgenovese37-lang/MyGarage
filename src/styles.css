@@ -1,31 +1,46 @@
+/* Concept "Cruscotto": scuro e premium, superfici a vetro, indicatori circolari */
 :root {
-  --bg: #0b0f17;
-  --surface: #161c28;
-  --surface-2: #1f2635;
-  --border: #262e3e;
-  --text: #f3f5f8;
-  --muted: #98a2b3;
+  --bg: #0a0c10;
+  --surface: #151922;
+  --surface-2: #1e2430;
+  --border: #262d3b;
+  --card: rgb(255 255 255 / 0.045);
+  --card-line: rgb(255 255 255 / 0.07);
+  --text: #eef1f5;
+  --muted: #8a93a2;
   --accent: #ff6a3d;
   --accent-ink: #1a0c05;
   --ok: #4cc25d;
-  --danger: #ff5a5a;
+  --danger: #ff5a4f;
+  /* Colori degli indicatori: urgente, vicina, c'è tempo */
+  --warn: #ff8a3d;
+  --good: #7fd3a8;
+  --nav-bg: rgb(22 26 34 / 0.84);
+  --shadow: 0 10px 30px rgb(0 0 0 / 0.45);
   /* Colore principale usato per il testo: nel tema chiaro è più scuro per restare leggibile */
   --accent-text: var(--accent);
-  --radius: 14px;
+  --radius: 20px;
+  --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
   color-scheme: dark;
-  font-family: 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 /* Tema chiaro */
 :root[data-theme="light"] {
-  --bg: #f3f5f8;
+  --bg: #f2f4f7;
   --surface: #ffffff;
-  --surface-2: #e9edf2;
-  --border: #d9dee6;
-  --text: #141a24;
+  --surface-2: #eceff4;
+  --border: #dfe3ea;
+  --card: #ffffff;
+  --card-line: rgb(16 24 40 / 0.08);
+  --text: #121722;
   --muted: #5d6776;
   --ok: #1f9d45;
   --danger: #d92d3a;
+  --warn: #d9661f;
+  --good: #1f9d6b;
+  --nav-bg: rgb(255 255 255 / 0.88);
+  --shadow: 0 10px 30px rgb(16 24 40 / 0.12);
   --accent-text: color-mix(in srgb, var(--accent) 68%, #000);
   color-scheme: light;
 }
@@ -471,3 +486,176 @@ a.btn { text-decoration: none; color: var(--text); }
 .onb-dots i.past { background: color-mix(in srgb, var(--accent) 45%, var(--border)); }
 .onb-dots i.on { width: 24px; background: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .onb-art svg { animation: none; transform: none; } }
+
+
+/* =====================================================================
+   Concept A · Cruscotto
+   ===================================================================== */
+body {
+  background:
+    radial-gradient(ellipse 130% 45% at 50% -8%, color-mix(in srgb, var(--accent) 13%, transparent) 0%, transparent 70%) no-repeat,
+    var(--bg);
+  min-height: 100dvh;
+}
+h1, h2, h3, .title, .amount, .status { font-family: var(--font-display); }
+.content { padding: calc(14px + var(--safe-area-inset-top, env(safe-area-inset-top))) 16px calc(112px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom))); }
+
+.page-head { margin: 0 2px 16px; align-items: flex-end; }
+.page-title { min-width: 0; }
+.eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
+.page-head h1 { font-family: var(--font-display); font-size: 1.9rem; font-weight: 700; letter-spacing: -0.02em; margin-top: 2px; }
+.icon-btn {
+  width: 44px; height: 44px; border-radius: 14px; border: 0; cursor: pointer; display: grid; place-items: center;
+  background: var(--card); color: var(--muted); box-shadow: inset 0 0 0 1px var(--card-line);
+}
+.icon-btn.accent { background: var(--accent); color: var(--accent-ink); box-shadow: none; }
+.icon-btn:active { transform: scale(0.95); }
+
+.card { background: var(--card); border: 0; box-shadow: inset 0 0 0 1px var(--card-line); border-radius: var(--radius); }
+:root[data-theme="light"] .card { box-shadow: inset 0 0 0 1px var(--card-line), 0 2px 10px rgb(16 24 40 / 0.04); }
+button.card:active { background: color-mix(in srgb, var(--card) 70%, var(--surface-2)); }
+.title { font-size: 1.08rem; font-weight: 700; }
+.section { font-family: var(--font-display); font-size: 1.2rem; font-weight: 700; margin: 22px 2px 10px; }
+.section-row { display: flex; align-items: baseline; justify-content: space-between; margin: 22px 2px 10px; }
+.section-row h2 { font-family: var(--font-display); font-size: 1.2rem; font-weight: 700; }
+.section-row button { border: 0; background: none; color: var(--accent-text); font-weight: 600; font-size: 0.85rem; cursor: pointer; }
+
+.btn { border-radius: 14px; border: 0; background: var(--card); box-shadow: inset 0 0 0 1px var(--card-line); font-weight: 600; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); box-shadow: none; font-weight: 700; }
+.btn.ghost, .btn.danger { box-shadow: none; }
+.btn.subtle { background: var(--card); }
+
+/* Barra di navigazione fluttuante */
+.tabbar {
+  left: 50%; right: auto; bottom: calc(14px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
+  width: calc(100% - 28px); max-width: 528px; height: 68px; padding: 0 6px; border: 0; border-radius: 24px;
+  background: var(--nav-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  box-shadow: inset 0 0 0 1px var(--card-line), var(--shadow); align-items: center;
+}
+.tabbar button { background: none !important; color: var(--muted); padding: 6px 2px 8px; position: relative; gap: 3px; font-size: 0.72rem; font-weight: 600; }
+.tabbar button.active { color: var(--accent-text); }
+.tabbar button.active::after {
+  content: ''; position: absolute; bottom: 1px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 2px;
+  background: var(--accent); box-shadow: 0 0 8px var(--accent);
+}
+.tabbar button.active .badge { background: var(--danger); color: #fff; }
+
+/* Pannelli e finestre */
+.sheet { background: var(--surface); border: 0; box-shadow: inset 0 1px 0 var(--card-line), 0 -10px 40px rgb(0 0 0 / 0.35); border-radius: 26px 26px 0 0; }
+.sheet-head h2, .dialog h2 { font-family: var(--font-display); font-weight: 700; }
+.dialog { background: var(--surface); border: 0; box-shadow: inset 0 0 0 1px var(--card-line), var(--shadow); border-radius: 26px; }
+.field input, .field select, .field textarea { border-radius: 12px; background: var(--bg); border-color: var(--card-line); }
+.form-section { font-family: var(--font-display); font-weight: 700; }
+
+/* Targa italiana con banda blu UE */
+.plate {
+  display: inline-flex; align-items: stretch; height: 26px; border-radius: 5px; overflow: hidden; flex: none;
+  background: #fff; box-shadow: inset 0 0 0 1.5px #1b1f27; color: #111;
+  font: 700 0.95rem var(--font-display); letter-spacing: 0.05em; white-space: nowrap;
+}
+.plate i { width: 18px; background: #1c4fd6; color: #fff; font: 700 9px Inter, sans-serif; font-style: normal; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 3px; }
+.plate i b { color: #ffd400; font-size: 8px; line-height: 1; margin-bottom: 2px; }
+.plate span { padding: 0 9px; display: flex; align-items: center; }
+
+/* Indicatori circolari */
+.ring { display: block; flex: none; }
+.ring-n { font: 700 17px var(--font-display); fill: var(--text); }
+.ring-u { font: 600 8px Inter, sans-serif; fill: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.ring-empty { font: 700 18px var(--font-display); fill: var(--muted); }
+
+/* ---------- Garage: carosello dei veicoli ---------- */
+.hero-track {
+  display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 0; margin: 0 -16px; padding: 0 0 2px;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.hero-track::-webkit-scrollbar { display: none; }
+.hero-slide { flex: 0 0 100%; min-width: 0; padding: 0 16px; scroll-snap-align: start; }
+.hero {
+  position: relative; width: 100%; display: flex; flex-direction: column; text-align: left; overflow: hidden; cursor: pointer;
+  padding: 14px 16px 16px; border-radius: 28px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 100%, transparent), transparent 140%), var(--card);
+}
+.hero-art { position: relative; display: block; width: min(300px, 86%); margin: 0 auto; }
+.hero-art svg { position: relative; display: block; width: 100%; height: auto; }
+.hero-glow {
+  position: absolute; left: 50%; bottom: 2%; width: 92%; height: 34%; transform: translateX(-50%); border-radius: 50%;
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--accent) 55%, transparent), transparent 70%); filter: blur(10px);
+}
+.hero-photo { display: block; margin: -2px -4px 0; aspect-ratio: 16 / 9; border-radius: 20px; overflow: hidden; background: var(--surface-2); }
+.hero-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hero-info { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; }
+.hero-name { min-width: 0; display: flex; flex-direction: column; }
+.hero-name b { font: 700 1.35rem var(--font-display); letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hero-name > span { color: var(--muted); font-size: 0.82rem; margin-top: 2px; }
+.hero-gauges { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--card-line); }
+.hero-gauge { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.hero-gauge > span { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
+.hero-dots { display: flex; justify-content: center; gap: 6px; margin-top: 12px; }
+.hero-dots button { width: 6px; height: 6px; padding: 0; border: 0; border-radius: 3px; background: var(--card-line); cursor: pointer; transition: width 0.2s, background 0.2s; }
+:root[data-theme="light"] .hero-dots button { background: #cfd5de; }
+.hero-dots button.on, :root[data-theme="light"] .hero-dots button.on { width: 20px; background: var(--accent); }
+.hero-empty { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 18px 22px; text-align: center; cursor: pointer; border-radius: 28px; }
+.hero-empty svg { width: 70%; height: auto; opacity: 0.55; }
+.hero-empty b { font: 700 1.2rem var(--font-display); }
+.hero-empty span { color: var(--muted); font-size: 0.9rem; }
+
+/* ---------- Righe "In arrivo" ---------- */
+.next-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 14px; margin-bottom: 8px; text-align: left; cursor: pointer; border-radius: 18px; }
+.next-ico { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; background: var(--card); box-shadow: inset 0 0 0 1px var(--card-line); color: var(--muted); }
+.next-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.next-txt b { font-weight: 600; font-size: 0.98rem; }
+.next-txt > span { font-size: 0.8rem; color: var(--muted); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.next-days { font: 700 1.5rem var(--font-display); white-space: nowrap; }
+.next-days small { font-size: 0.7rem; margin-left: 2px; opacity: 0.75; }
+.next-chev { font-size: 1.6rem; color: var(--muted); line-height: 1; }
+.fuel-row { margin-top: 14px; }
+.fuel-row .next-ico { color: var(--accent-text); }
+
+/* ---------- Foto del veicolo ---------- */
+.photo-box { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 10px; }
+.photo-preview { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 18px; display: block; background: var(--surface-2); }
+.photo-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.photo-btn { gap: 8px; min-height: 40px; font-size: 0.9rem; }
+
+/* ---------- Scadenze ---------- */
+.chips { display: flex; gap: 8px; overflow-x: auto; margin: -4px -16px 6px; padding: 2px 16px 6px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chips button {
+  flex: none; display: flex; align-items: center; gap: 7px; padding: 8px 13px; border: 0; border-radius: 12px; cursor: pointer;
+  background: var(--card); box-shadow: inset 0 0 0 1px var(--card-line); font-weight: 600; font-size: 0.85rem; color: var(--muted); white-space: nowrap;
+}
+.chips button i { width: 8px; height: 8px; border-radius: 4px; }
+.chips button.on { background: var(--accent); color: var(--accent-ink); box-shadow: none; }
+.month { font: 600 0.75rem Inter, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin: 16px 4px 8px; }
+.dl-card { display: flex; align-items: center; gap: 14px; width: 100%; margin-bottom: 10px; padding: 12px 14px; text-align: left; overflow: hidden; cursor: pointer; }
+.dl-card.urgent {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--danger) 16%, transparent), var(--card));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 40%, transparent);
+}
+.dl-card.done { opacity: 0.6; }
+.dl-done { width: 54px; height: 54px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 1.4rem; color: var(--ok); box-shadow: inset 0 0 0 5px color-mix(in srgb, var(--ok) 35%, transparent); }
+.dl-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.dl-txt b { font-weight: 600; font-size: 1rem; }
+.dl-txt > span { font-size: 0.8rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dl-txt .dl-date { font: 600 0.78rem var(--font-display); color: var(--text); opacity: 0.8; margin-top: 3px; }
+.dl-vehicle { width: 92px; flex: none; margin-right: -16px; display: block; }
+.dl-vehicle svg { width: 100%; height: auto; display: block; }
+.dl-vehicle img { width: 64px; height: 44px; margin-left: 12px; border-radius: 10px; object-fit: cover; display: block; }
+.done-group { margin-top: 16px; }
+.done-group summary { cursor: pointer; font: 600 0.75rem Inter, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin: 0 4px 10px; }
+
+/* ---------- Spese e Documenti ---------- */
+.spend-hero { padding: 18px; border-radius: 26px; }
+.spend-total { display: block; font: 700 2.4rem var(--font-display); letter-spacing: -0.02em; margin-top: 2px; }
+.spend-bar { display: flex; gap: 3px; height: 10px; margin: 14px 0 12px; border-radius: 5px; overflow: hidden; }
+.spend-bar i { display: block; min-width: 6px; }
+.spend-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.spend-legend li { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 10px; font-size: 0.92rem; }
+.spend-legend i { width: 10px; height: 10px; border-radius: 3px; }
+.spend-legend span { color: var(--muted); font-weight: 600; }
+.spend-legend b { font-family: var(--font-display); }
+.row-amount { font: 700 1.05rem var(--font-display); white-space: nowrap; }
+.next-ico { font-size: 1.15rem; }
+.doc-ico { overflow: hidden; }
+.doc-ico img { width: 100%; height: 100%; object-fit: cover; }
+.doc-clip { font-size: 1.1rem; }

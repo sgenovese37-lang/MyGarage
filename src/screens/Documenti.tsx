@@ -3,6 +3,8 @@ import { useGarage, useVehicleName } from '../store';
 import type { DocumentItem } from '../types';
 import { daysUntil, formatDate, uid } from '../utils';
 import { saveFile } from '../platform';
+import { PageHead } from '../components/PageHead';
+import { FileIcon, PlusIcon } from '../components/Icons';
 import { Field, Sheet } from '../components/Sheet';
 import { VehicleSelect } from '../components/VehicleSelect';
 import { Empty, NeedVehicle } from '../components/Empty';
@@ -35,29 +37,31 @@ export function Documenti() {
 
   return (
     <>
-      <div className="page-head">
-        <h1>Documenti</h1>
-        {data.vehicles.length > 0 && (
-          <button className="btn primary" onClick={() => setEditing({ id: uid(), vehicleId: data.vehicles[0].id, title: '' })}>+ Documento</button>
+      <PageHead
+        eyebrow={data.documents.length ? `${data.documents.length} salvati` : undefined}
+        title="Documenti"
+        actions={data.vehicles.length > 0 && (
+          <button type="button" className="icon-btn accent" onClick={() => setEditing({ id: uid(), vehicleId: data.vehicles[0].id, title: '' })} aria-label="Nuovo documento" title="Nuovo documento"><PlusIcon /></button>
         )}
-      </div>
+      />
 
       {data.vehicles.length === 0 ? <NeedVehicle /> : data.documents.length === 0 && (
         <Empty>Salva qui libretto, polizza, patente e ricevute.</Empty>
       )}
 
       {data.documents.map((doc) => {
-        const expired = doc.expiry && daysUntil(doc.expiry) < 0;
+        const days = doc.expiry ? daysUntil(doc.expiry) : null;
         return (
-          <button key={doc.id} className="card row" onClick={() => setEditing(doc)}>
-            <div>
-              <div className="title">{doc.title}</div>
-              <div className="sub">
+          <button key={doc.id} type="button" className="card next-row" onClick={() => setEditing(doc)}>
+            <span className="next-ico doc-ico">{doc.fileData?.startsWith('data:image') ? <img src={doc.fileData} alt="" /> : <FileIcon />}</span>
+            <span className="next-txt">
+              <b>{doc.title}</b>
+              <span>
                 {vehicleName(doc.vehicleId)}
-                {doc.expiry && <> · <span className={expired ? 'tone-overdue' : ''}>{expired ? 'Scaduto' : 'Scade'} {formatDate(doc.expiry)}</span></>}
-              </div>
-            </div>
-            <div className="status">{doc.fileData ? '📎' : ''}</div>
+                {doc.expiry && <> · <span className={days! < 0 ? 'tone-overdue' : ''}>{days! < 0 ? 'Scaduto' : 'Scade'} {formatDate(doc.expiry)}</span></>}
+              </span>
+            </span>
+            {doc.fileData && <span className="doc-clip" aria-label="Con allegato">📎</span>}
           </button>
         );
       })}

@@ -6,6 +6,14 @@ import { Field, Sheet } from '../components/Sheet';
 import { VehicleSelect } from '../components/VehicleSelect';
 import { Empty, NeedVehicle } from '../components/Empty';
 import { FuelSheet } from '../components/FuelSheet';
+import { PageHead } from '../components/PageHead';
+import { FuelIcon, PlusIcon } from '../components/Icons';
+
+/** Colori del riepilogo per categoria (dalla più costosa) */
+const CAT_COLORS = ['var(--accent)', '#7fd3a8', '#6aa8ff', '#f5c518', '#c08bff', '#ff8fb3', '#8a93a2'];
+const CAT_ICONS: Record<string, string> = {
+  Manutenzione: '🔧', Rifornimento: '⛽', Assicurazione: '🛡️', Bollo: '📄', Revisione: '✅', 'Pedaggi e parcheggi': '🅿️', Altro: '💶',
+};
 
 type Draft = Omit<Expense, 'amountCents'> & { amount: string };
 
@@ -36,55 +44,52 @@ export function Spese() {
 
   return (
     <>
-      <div className="page-head">
-        <h1>Spese</h1>
-        {data.vehicles.length > 0 && (
-          <div className="head-actions">
-          <button className="btn subtle icon" onClick={() => setShowFuel(true)} aria-label="Distributori più economici" title="Distributori più economici">⛽</button>
-          <button
-            className="btn primary"
-            onClick={() => open({ id: uid(), vehicleId: data.vehicles[0].id, title: '', category: 'Rifornimento', amount: '', date: todayIso() })}
-          >
-            + Spesa
-          </button>
-          </div>
+      <PageHead
+        eyebrow={data.vehicles.length ? `Questo mese ${formatEuro(summary.thisMonth)}` : undefined}
+        title="Spese"
+        actions={data.vehicles.length > 0 && (
+          <>
+            <button type="button" className="icon-btn" onClick={() => setShowFuel(true)} aria-label="Distributori più economici" title="Distributori più economici"><FuelIcon /></button>
+            <button type="button" className="icon-btn accent" onClick={() => open({ id: uid(), vehicleId: data.vehicles[0].id, title: '', category: 'Rifornimento', amount: '', date: todayIso() })} aria-label="Nuova spesa" title="Nuova spesa"><PlusIcon /></button>
+          </>
         )}
-      </div>
+      />
 
       {data.vehicles.length === 0 ? <NeedVehicle /> : (
         <>
-          <div className="card row">
-            <div>
-              <div className="title">Totale registrato</div>
-              <div className="sub">Questo mese: {formatEuro(summary.thisMonth)}</div>
-            </div>
-            <div className="amount big">{formatEuro(summary.total)}</div>
+          <div className="card spend-hero">
+            <span className="eyebrow">Totale registrato</span>
+            <b className="spend-total">{formatEuro(summary.total)}</b>
+            {summary.categories.length > 0 && (
+              <>
+                <div className="spend-bar" aria-hidden>
+                  {summary.categories.map(([cat, cents], i) => (
+                    <i key={cat} style={{ flexGrow: cents, background: CAT_COLORS[i % CAT_COLORS.length] }} />
+                  ))}
+                </div>
+                <ul className="spend-legend">
+                  {summary.categories.map(([cat, cents], i) => (
+                    <li key={cat}>
+                      <i style={{ background: CAT_COLORS[i % CAT_COLORS.length] }} />
+                      <span>{cat}</span>
+                      <b>{formatEuro(cents)}</b>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </div>
 
-          {summary.categories.length > 0 && (
-            <div className="card">
-              <div className="title">Per categoria</div>
-              <ul className="list">
-                {summary.categories.map(([cat, cents]) => (
-                  <li key={cat}>
-                    <span>{cat}</span>
-                    <b>{formatEuro(cents)}</b>
-                    <i style={{ width: `${(cents / summary.total) * 100}%` }} />
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          <h2 className="section">Storico</h2>
+          <h2 className="month">Storico</h2>
           {history.length === 0 && <Empty>Nessuna spesa registrata.</Empty>}
           {history.map((e) => (
-            <button key={e.id} className="card row" onClick={() => open({ ...e, amount: centsToInput(e.amountCents) })}>
-              <div>
-                <div className="title">{e.title}</div>
-                <div className="sub">{vehicleName(e.vehicleId)} · {formatDate(e.date)}</div>
-              </div>
-              <div className="amount">{formatEuro(e.amountCents)}</div>
+            <button key={e.id} type="button" className="card next-row" onClick={() => open({ ...e, amount: centsToInput(e.amountCents) })}>
+              <span className="next-ico">{CAT_ICONS[e.category] ?? '💶'}</span>
+              <span className="next-txt">
+                <b>{e.title}</b>
+                <span>{vehicleName(e.vehicleId)} · {formatDate(e.date)}</span>
+              </span>
+              <span className="row-amount">{formatEuro(e.amountCents)}</span>
             </button>
           ))}
         </>

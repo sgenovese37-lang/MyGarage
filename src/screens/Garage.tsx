@@ -1,11 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useGarage } from '../store';
 import { FUELS, type Fuel, type Vehicle, type VehicleType } from '../types';
-import { deadlineStatus, formatEuro, kwToCv, sortDeadlines, techSummary, uid } from '../utils';
+import { daysUntil, formatEuro, kwToCv, sortDeadlines, techSummary, uid } from '../utils';
 import { Field, Sheet } from '../components/Sheet';
-import { Empty } from '../components/Empty';
-import { activeReminders } from '../reminders';
-import { nextInspection, OFFICIAL_CHECKS, openDeadlineOf, saveVehicleWithDeadlines, type VehicleDates } from '../rules';
+import { deadlineKind, nextInspection, OFFICIAL_CHECKS, openDeadlineOf, saveVehicleWithDeadlines, type VehicleDates } from '../rules';
+import { PageHead } from '../components/PageHead';
+import { Ring, urgencyColor } from '../components/Ring';
+import { Plate } from '../components/Plate';
+import { CameraIcon, FuelIcon, KindIcon, PlusIcon } from '../components/Icons';
+import { pickVehiclePhoto } from '../photo';
+import type { Deadline, Expense } from '../types';
 import { formatDate } from '../utils';
 import { openExternal } from '../platform';
 import { CarArt } from '../components/CarArt';
@@ -30,7 +34,6 @@ export function Garage({ goToDeadlines, request, onRequestDone }: {
   onRequestDone?: (added: Vehicle | null) => void;
 }) {
   const { data, update } = useGarage();
-  const reminders = activeReminders(data);
   const [editing, setEditing] = useState<Vehicle | null>(null);
   const [added, setAdded] = useState<Vehicle | null>(null);
   const [showFuel, setShowFuel] = useState(false);
@@ -59,68 +62,65 @@ export function Garage({ goToDeadlines, request, onRequestDone }: {
       documents: d.documents.filter((x) => x.vehicleId !== id),
     }));
 
+  const addNew = () => setEditing({ id: uid(), name: '', type: 'auto' });
+  const upcoming = sortDeadlines(data.deadlines.filter((d) => !d.done)).slice(0, 3);
+
   return (
     <>
-      <div className="page-head">
-        <h1>Garage</h1>
-        <button className="btn primary" onClick={() => setEditing({ id: uid(), name: '', type: 'auto' })}>+ Veicolo</button>
-      </div>
+      <PageHead
+        eyebrow={todayLabel()}
+        title="Il tuo garage"
+        actions={
+          <button type="button" className="icon-btn accent" onClick={addNew} aria-label="Aggiungi un veicolo" title="Aggiungi un veicolo">
+            <PlusIcon />
+          </button>
+        }
+      />
 
-      {reminders.length > 0 && (
-        <button className="card reminder-card" onClick={goToDeadlines}>
-          <div className="title">🔔 {reminders.length === 1 ? '1 scadenza da gestire' : `${reminders.length} scadenze da gestire`}</div>
-          <ul>
-            {reminders.slice(0, 3).map((d) => {
-              const s = deadlineStatus(d);
-              return (
-                <li key={d.id}>
-                  <span>{d.title} · {data.vehicles.find((v) => v.id === d.vehicleId)?.name}</span>
-                  <b className={`tone-${s.tone}`}>{s.label}</b>
-                </li>
-              );
-            })}
-          </ul>
-          {reminders.length > 3 && <div className="sub">e altre {reminders.length - 3}…</div>}
+      {data.vehicles.length === 0 ? (
+        <button type="button" className="card hero-empty" onClick={addNew}>
+          <CarArt body="suv" color="#5d6673" />
+          <b>Aggiungi il tuo primo veicolo</b>
+          <span>Con una foto del libretto ci vogliono pochi secondi.</span>
         </button>
+      ) : (
+        <VehicleCarousel vehicles={data.vehicles} deadlines={data.deadlines} expenses={data.expenses} onOpen={setEditing} />
+      )}
+
+      {upcoming.length > 0 && (
+        <>
+          <div className="section-row">
+            <h2>In arrivo</h2>
+            <button type="button" onClick={goToDeadlines}>Vedi tutte</button>
+          </div>
+          {upcoming.map((d) => {
+            const days = daysUntil(d.date);
+            return (
+              <button key={d.id} type="button" className="card next-row" onClick={goToDeadlines}>
+                <span className="next-ico" style={{ color: urgencyColor(days) }}><KindIcon kind={deadlineKind(d)} /></span>
+                <span className="next-txt">
+                  <b>{d.title}</b>
+                  <span>{data.vehicles.find((v) => v.id === d.vehicleId)?.name} · {formatDate(d.date)}</span>
+                </span>
+                <span className="next-days" style={{ color: urgencyColor(days) }}>
+                  {days < 0 ? 'Scaduta' : days === 0 ? 'Oggi' : <>{days}<small>gg</small></>}
+                </span>
+              </button>
+            );
+          })}
+        </>
       )}
 
       {data.vehicles.length > 0 && (
-        <button className="card fuel-card" onClick={() => setShowFuel(true)}>
-          <span style={{ fontSize: '1.6rem' }} aria-hidden>⛽</span>
-          <span>
-            <span className="title" style={{ display: 'block' }}>Distributori più economici</span>
-            <span className="sub">Prezzi di oggi vicino a te</span>
+        <button type="button" className="card next-row fuel-row" onClick={() => setShowFuel(true)}>
+          <span className="next-ico"><FuelIcon /></span>
+          <span className="next-txt">
+            <b>Distributori più economici</b>
+            <span>Prezzi di oggi vicino a te</span>
           </span>
+          <span className="next-chev" aria-hidden>›</span>
         </button>
       )}
-
-      {data.vehicles.length === 0 && <Empty>Nessun veicolo. Aggiungi la tua prima auto o moto.</Empty>}
-
-      {data.vehicles.map((v) => {
-        const next = sortDeadlines(data.deadlines.filter((d) => d.vehicleId === v.id && !d.done))[0];
-        const spent = data.expenses.filter((e) => e.vehicleId === v.id).reduce((s, e) => s + e.amountCents, 0);
-        const status = next && deadlineStatus(next);
-        return (
-          <button key={v.id} className="card vehicle-card" onClick={() => setEditing(v)}>
-            <CarArt className="vehicle-art" body={vehicleBody(v)} color={vehicleColor(v)} />
-            <div className="vehicle-info">
-              <div className="title">{v.name}</div>
-              <div className="sub">
-                {[TYPE_LABEL[v.type], v.plate, v.year, v.km != null ? `${v.km.toLocaleString('it-IT')} km` : null]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </div>
-              {techSummary(v) && <div className="sub">{techSummary(v)}</div>}
-              {next && (
-                <div className="sub">
-                  Prossima: {next.title} · <span className={`tone-${status!.tone}`}>{status!.label}</span>
-                </div>
-              )}
-              {spent > 0 && <div className="sub">Speso: <b className="spent">{formatEuro(spent)}</b></div>}
-            </div>
-          </button>
-        );
-      })}
 
       {editing && (
         <VehicleForm
@@ -159,6 +159,90 @@ export function Garage({ goToDeadlines, request, onRequestDone }: {
   );
 }
 
+/** "Martedì 8 dicembre" */
+function todayLabel(): string {
+  const s = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+const GAUGES = [
+  { kind: 'assicurazione', label: 'Assicurazione', total: 365 },
+  { kind: 'revisione', label: 'Revisione', total: 730 },
+  { kind: 'bollo', label: 'Bollo', total: 365 },
+] as const;
+
+/** Veicoli scorrevoli in orizzontale, uno per pagina */
+function VehicleCarousel({ vehicles, deadlines, expenses, onOpen }: {
+  vehicles: Vehicle[];
+  deadlines: Deadline[];
+  expenses: Expense[];
+  onOpen: (v: Vehicle) => void;
+}) {
+  const [index, setIndex] = useState(0);
+  const track = useRef<HTMLDivElement>(null);
+  const goTo = (i: number) => track.current?.children[i]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
+
+  return (
+    <>
+      <div
+        className="hero-track"
+        ref={track}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          setIndex(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowRight') goTo(Math.min(vehicles.length - 1, index + 1));
+          if (e.key === 'ArrowLeft') goTo(Math.max(0, index - 1));
+        }}
+      >
+        {vehicles.map((v) => {
+          const spent = expenses.filter((e) => e.vehicleId === v.id).reduce((s, e) => s + e.amountCents, 0);
+          return (
+            <div key={v.id} className="hero-slide">
+              <button type="button" className="card hero" onClick={() => onOpen(v)} aria-label={`Apri la scheda di ${v.name}`}>
+                {v.photo ? (
+                  <span className="hero-photo"><img src={v.photo} alt={`Foto di ${v.name}`} /></span>
+                ) : (
+                  <span className="hero-art">
+                    <span className="hero-glow" />
+                    <CarArt body={vehicleBody(v)} color={vehicleColor(v)} />
+                  </span>
+                )}
+                <span className="hero-info">
+                  <span className="hero-name">
+                    <b>{v.name}</b>
+                    <span>{[techSummary(v).split(' · ')[0] || TYPE_LABEL[v.type], v.km != null ? `${v.km.toLocaleString('it-IT')} km` : null, spent ? `${formatEuro(spent)} spesi` : null].filter(Boolean).join(' · ')}</span>
+                  </span>
+                  {v.plate && <Plate text={v.plate} />}
+                </span>
+                <span className="hero-gauges">
+                  {GAUGES.map((g) => {
+                    const d = openDeadlineOf(deadlines, v.id, g.kind);
+                    return (
+                      <span key={g.kind} className="hero-gauge">
+                        <Ring days={d ? daysUntil(d.date) : null} total={g.total} size={62} />
+                        <span>{g.label}</span>
+                      </span>
+                    );
+                  })}
+                </span>
+              </button>
+            </div>
+          );
+        })}
+      </div>
+      {vehicles.length > 1 && (
+        <div className="hero-dots" role="tablist" aria-label="Veicoli">
+          {vehicles.map((v, i) => (
+            <button key={v.id} type="button" role="tab" aria-selected={i === index} aria-label={v.name} className={i === index ? 'on' : ''} onClick={() => goTo(i)} />
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
 function VehicleForm(props: {
   vehicle: Vehicle;
   insurance?: string;
@@ -178,6 +262,22 @@ function VehicleForm(props: {
   const [techOpen, setTechOpen] = useState(() =>
     [v.fuel, v.displacement, v.powerKw, v.gearbox, v.euroClass, v.tires, v.vin].some((x) => x !== undefined),
   );
+
+  // Foto del veicolo
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoErr, setPhotoErr] = useState('');
+  const takePhoto = async () => {
+    setPhotoErr('');
+    setPhotoBusy(true);
+    try {
+      const photo = await pickVehiclePhoto();
+      if (photo) setV((cur) => ({ ...cur, photo }));
+    } catch (e) {
+      setPhotoErr(`Foto non caricata: ${(e as Error).message}`);
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
 
   // Lettura di libretto e polizza dalla foto
   const [scanning, setScanning] = useState<'libretto' | 'polizza' | null>(null);
@@ -317,7 +417,22 @@ function VehicleForm(props: {
         </select>
       </Field>
       <div className="look">
-        <CarArt className="look-art" body={vehicleBody(v)} color={vehicleColor(v)} />
+        <div className="photo-box">
+          {v.photo ? (
+            <img className="photo-preview" src={v.photo} alt={`Foto di ${v.name || 'veicolo'}`} />
+          ) : (
+            <CarArt className="look-art" body={vehicleBody(v)} color={vehicleColor(v)} />
+          )}
+          <div className="photo-actions">
+            <button type="button" className="btn photo-btn" onClick={() => void takePhoto()} disabled={photoBusy}>
+              <CameraIcon size={18} /> {photoBusy ? 'Attendi…' : v.photo ? 'Cambia foto' : 'Aggiungi una foto'}
+            </button>
+            {v.photo && (
+              <button type="button" className="btn ghost photo-btn" onClick={() => setV({ ...v, photo: undefined })}>Usa il disegno</button>
+            )}
+          </div>
+          {photoErr && <p className="error center">{photoErr}</p>}
+        </div>
         <div className="grid2">
           <Field label="Carrozzeria">
             <select value={v.body ?? ''} onChange={(e) => setV({ ...v, body: (e.target.value || undefined) as BodyType | undefined })}>
