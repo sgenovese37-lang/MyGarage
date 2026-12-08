@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useGarage, useVehicleName } from '../store';
 import type { Deadline } from '../types';
-import { deadlineStatus, formatDate, sortDeadlines, todayIso, uid } from '../utils';
+import { daysUntil, formatDate, sortDeadlines, todayIso, uid } from '../utils';
 import { Field, Sheet } from '../components/Sheet';
 import { VehicleSelect } from '../components/VehicleSelect';
 import { Empty, NeedVehicle } from '../components/Empty';
 import { RemindersSheet } from '../components/RemindersSheet';
-import { BellIcon } from '../components/Icons';
+import { BellIcon, PlusIcon } from '../components/Icons';
+import { PageHead } from '../components/PageHead';
+import { Ring } from '../components/Ring';
+import { CarArt } from '../components/CarArt';
+import { vehicleBody, vehicleColor } from '../carModels';
 import { buildIcs, googleCalendarUrl, REMIND_OPTIONS, saveIcs } from '../reminders';
 import { openExternal } from '../platform';
 import { completeDeadline, deadlineKind, proposedNext } from '../rules';
@@ -19,6 +23,13 @@ export function Scadenze() {
   const vehicleName = useVehicleName();
   const [editing, setEditing] = useState<Deadline | null>(null);
   const [showReminders, setShowReminders] = useState(false);
+  const [filter, setFilter] = useState<string | null>(null);
+  const visible = data.deadlines.filter((d) => !filter || d.vehicleId === filter);
+  const openList = sortDeadlines(visible.filter((d) => !d.done));
+  const done = sortDeadlines(visible.filter((d) => d.done)).slice(0, 20);
+  const openCount = data.deadlines.filter((d) => !d.done).length;
+  const urgentCount = data.deadlines.filter((d) => !d.done && daysUntil(d.date) <= 7).length;
+  const groups = groupByMonth(openList);
   const [notice, setNotice] = useState('');
   const [askNext, setAskNext] = useState<{ deadline: Deadline; proposed: string } | null>(null);
 
@@ -64,34 +75,47 @@ export function Scadenze() {
           {notice}
         </div>
       )}
-      <div className="page-head">
-        <h1>Scadenze</h1>
-        {data.vehicles.length > 0 && (
-          <div className="head-actions">
-          <button className="btn subtle icon" onClick={() => setShowReminders(true)} aria-label="Promemoria" title="Promemoria">
-            <BellIcon />
-          </button>
-          <button className="btn primary" onClick={() => setEditing({ id: uid(), vehicleId: data.vehicles[0].id, title: '', date: todayIso(), done: false })}>
-            + Scadenza
-          </button>
-          </div>
+      <PageHead
+        eyebrow={openCount ? `${openCount} attive${urgentCount ? ` · ${urgentCount} ${urgentCount === 1 ? 'urgente' : 'urgenti'}` : ''}` : undefined}
+        title="Scadenze"
+        actions={data.vehicles.length > 0 && (
+          <>
+            <button type="button" className="icon-btn" onClick={() => setShowReminders(true)} aria-label="Promemoria" title="Promemoria">
+              <BellIcon />
+            </button>
+            <button type="button" className="icon-btn accent" onClick={() => setEditing({ id: uid(), vehicleId: filter ?? data.vehicles[0].id, title: '', date: todayIso(), done: false })} aria-label="Nuova scadenza" title="Nuova scadenza">
+              <PlusIcon />
+            </button>
+          </>
         )}
-      </div>
+      />
 
-      {data.vehicles.length === 0 ? <NeedVehicle /> : data.deadlines.length === 0 && <Empty>Nessuna scadenza in programma.</Empty>}
+      {data.vehicles.length > 1 && (
+        <div className="chips" role="tablist" aria-label="Filtra per veicolo">
+          <button type="button" role="tab" aria-selected={!filter} className={!filter ? 'on' : ''} onClick={() => setFilter(null)}>Tutte</button>
+          {data.vehicles.map((v) => (
+            <button key={v.id} type="button" role="tab" aria-selected={filter === v.id} className={filter === v.id ? 'on' : ''} onClick={() => setFilter(v.id)}>
+              <i style={{ background: vehicleColor(v) }} />{v.name}
+            </button>
+          ))}
+        </div>
+      )}
 
-      {sortDeadlines(data.deadlines).map((d) => {
-        const s = deadlineStatus(d);
-        return (
-          <button key={d.id} className={`card row${d.done ? ' muted' : ''}`} onClick={() => setEditing(d)}>
-            <div>
-              <div className="title">{d.title}</div>
-              <div className="sub">{vehicleName(d.vehicleId)} · {formatDate(d.date)}</div>
-            </div>
-            <div className={`status tone-${s.tone}`}>{s.label}</div>
-          </button>
-        );
-      })}
+      {data.vehicles.length === 0 ? <NeedVehicle /> : visible.length === 0 && <Empty>Nessuna scadenza in programma.</Empty>}
+
+      {groups.map(([month, list]) => (
+        <section key={month}>
+          <h2 className="month">{month}</h2>
+          {list.map((d) => <DeadlineCard key={d.id} d={d} onOpen={() => setEditing(d)} />)}
+        </section>
+      ))}
+
+      {done.length > 0 && (
+        <details className="done-group">
+          <summary>Completate ({done.length})</summary>
+          {done.map((d) => <DeadlineCard key={d.id} d={d} onOpen={() => setEditing(d)} />)}
+        </details>
+      )}
 
       {editing && (
         <Sheet
@@ -166,5 +190,51 @@ export function Scadenze() {
         />
       )}
     </>
+  );
+}
+
+/** Scadenze aperte raggruppate per mese: "Dicembre 2026" */
+function groupByMonth(list: Deadline[]): [string, Deadline[]][] {
+  const out = new Map<string, Deadline[]>();
+  const now = todayIso().slice(0, 7);
+  for (const d of list) {
+    const key = d.date.slice(0, 7) < now ? 'Scadute' : monthLabel(d.date);
+    out.set(key, [...(out.get(key) ?? []), d]);
+  }
+  return [...out.entries()];
+}
+
+function monthLabel(iso: string): string {
+  const [y, m] = iso.split('-').map(Number);
+  const s = new Date(y, m - 1, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** Durata tipica del periodo, per riempire l'indicatore circolare */
+const PERIOD: Record<string, number> = { assicurazione: 365, bollo: 365, revisione: 730, gomme_inverno: 180, gomme_estate: 180 };
+
+function DeadlineCard({ d, onOpen }: { d: Deadline; onOpen: () => void }) {
+  const { data } = useGarage();
+  const v = data.vehicles.find((x) => x.id === d.vehicleId);
+  const days = daysUntil(d.date);
+  const urgent = !d.done && days <= 7;
+  return (
+    <button type="button" className={`card dl-card${urgent ? ' urgent' : ''}${d.done ? ' done' : ''}`} onClick={onOpen}>
+      {d.done ? (
+        <span className="dl-done" aria-label="Completata">✓</span>
+      ) : (
+        <Ring days={days} total={PERIOD[deadlineKind(d) ?? ''] ?? 180} size={54} />
+      )}
+      <span className="dl-txt">
+        <b>{d.title}</b>
+        <span>{v?.name ?? 'Veicolo rimosso'}</span>
+        <span className="dl-date">{formatDate(d.date)}{d.done ? ' · completata' : ''}</span>
+      </span>
+      {v && (
+        <span className="dl-vehicle" aria-hidden>
+          {v.photo ? <img src={v.photo} alt="" /> : <CarArt body={vehicleBody(v)} color={vehicleColor(v)} />}
+        </span>
+      )}
+    </button>
   );
 }

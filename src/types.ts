@@ -31,6 +31,8 @@ export interface Vehicle {
   color?: string;
   /** Promemoria per il cambio gomme invernali/estive */
   seasonalTires?: boolean;
+  /** Foto del veicolo (JPEG ridimensionato, data URL) */
+  photo?: string;
 }
 
 export const FUELS = ['Benzina', 'Gasolio', 'GPL', 'Metano', 'Ibrida benzina', 'Ibrida gasolio', 'Ibrida plug-in', 'Elettrica', 'Altro'] as const;
