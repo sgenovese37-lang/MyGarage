@@ -18,7 +18,7 @@ import { applyTheme, watchSystemTheme } from './theme';
 import { LockScreen } from './components/LockScreen';
 import { readLock, RELOCK_AFTER_MS } from './lock';
 import { syncWidget } from './widget';
-import { checkRecalls, notifyRecalls, readRecalls } from './recalls';
+import { checkRecalls, notifyRecalls, readRecalls, relevantAlerts } from './recalls';
 import { WhatsNewDialog } from './components/WhatsNewDialog';
 import { markSeen, pendingNotes, type VersionNotes } from './whatsnew';
 
@@ -118,7 +118,9 @@ export function App() {
           const id = Object.entries(cache.byVehicle).find(([, list]) => list.some((x) => x.id === a.id))?.[0];
           return data.vehicles.find((v) => v.id === id)?.name ?? 'il tuo veicolo';
         };
-        return notifyRecalls(fresh, nameFor);
+        // Solo i richiami che potrebbero riguardare il veicolo (non quelli di altri anni di produzione)
+        const relevant = new Set(data.vehicles.flatMap((v) => relevantAlerts(cache.byVehicle[v.id], v).map((x) => x.id)));
+        return notifyRecalls(fresh.filter((x) => relevant.has(x.id)), nameFor);
       })
       .catch(() => {
         /* senza rete o servizio non disponibile: si riprova al prossimo avvio */

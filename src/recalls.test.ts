@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { brandModel, manufacturerSite, matchesVehicle, newAlerts, parseDetail, parseSearch, searchBody, type RecallCache } from './recalls';
+import { productionYears, relevance, relevantAlerts, brandModel, manufacturerSite, matchesVehicle, newAlerts, parseDetail, parseSearch, searchBody, type RecallCache } from './recalls';
 
 // Risposte inventate nel formato documentato dell'API Safety Gate
 const SEARCH = {
@@ -83,5 +83,25 @@ describe('sito del costruttore', () => {
     expect(manufacturerSite('Peugeot')).toEqual({ url: 'https://www.peugeot.it', known: true });
     expect(manufacturerSite('Alfa Romeo').known).toBe(true);
     expect(manufacturerSite('Marca Sconosciuta').known).toBe(false);
+  });
+});
+
+describe('anni di produzione', () => {
+  const base = { id: 1, reference: '', date: '', product: 'Autovettura', model: '3008', brands: ['Peugeot'] };
+  it('trova il periodo di produzione nel testo', () => {
+    expect(productionYears('Veicoli prodotti tra il 03/2019 e il 06/2020.')).toEqual({ from: 2019, to: 2020 });
+    expect(productionYears('Production period: from 12.05.2010 to 31.01.2013')).toEqual({ from: 2010, to: 2013 });
+    expect(productionYears('Non conforme al Regolamento (UE) 2018/858.')).toBeNull();
+    expect(productionYears('Nessuna data')).toBeNull();
+  });
+  it('valuta se riguarda il veicolo', () => {
+    const old = { ...base, description: 'Prodotte dal 2010 al 2013' };
+    const recent = { ...base, description: 'Prodotte tra il 2018 e il 2020' };
+    expect(relevance(old, 2019)).toBe('unlikely');
+    expect(relevance(recent, 2019)).toBe('likely');
+    expect(relevance({ ...base, description: 'Prodotte nel 2020' }, 2019)).toBe('likely');
+    expect(relevance(base, 2019)).toBe('unknown');
+    expect(relevance(old, undefined)).toBe('unknown');
+    expect(relevantAlerts([old, recent, base], { year: 2019 }).length).toBe(2);
   });
 });

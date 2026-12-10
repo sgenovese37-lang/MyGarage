@@ -121,6 +121,38 @@ export function matchesVehicle(a: RecallSummary, brand: string, model?: string):
   return ` ${norm(a.model)} ${norm(a.product)} `.includes(` ${m} `) || norm(a.model).replace(/ /g, '').includes(m.replace(/ /g, ''));
 }
 
+// ---------- Pertinenza per anno di produzione ----------
+
+/**
+ * Anni di produzione citati nell'avviso ("prodotti tra il 03/2019 e il 06/2020").
+ * Ignora i riferimenti normativi come "Regolamento (UE) 2018/858".
+ */
+export function productionYears(text: string, now = new Date()): { from: number; to: number } | null {
+  const max = now.getFullYear() + 1;
+  const years = [...text.matchAll(/(?<!\d)((?:19[89]|20[0-4])\d)(?!\d|\/\d)/g)]
+    .map((m) => Number(m[1]))
+    .filter((y) => y >= 1980 && y <= max);
+  if (!years.length) return null;
+  return { from: Math.min(...years), to: Math.max(...years) };
+}
+
+export type Relevance = 'likely' | 'unlikely' | 'unknown';
+
+/** Un veicolo immatricolato nel 2019 può essere stato prodotto nel 2018 o nel 2019: 1 anno di tolleranza */
+export function relevance(a: RecallAlert, vehicleYear?: number): Relevance {
+  if (!vehicleYear) return 'unknown';
+  const range = productionYears([a.description, a.risk].filter(Boolean).join(' '));
+  if (!range) return 'unknown';
+  return vehicleYear >= range.from - 1 && vehicleYear <= range.to + 1 ? 'likely' : 'unlikely';
+}
+
+export const vehicleYear = (v: Pick<Vehicle, 'year' | 'registrationDate'>) =>
+  v.year ?? (v.registrationDate ? Number(v.registrationDate.slice(0, 4)) : undefined);
+
+/** Richiami che potrebbero riguardare il veicolo (esclusi quelli di altri anni di produzione) */
+export const relevantAlerts = (alerts: RecallAlert[] | undefined, v: Pick<Vehicle, 'year' | 'registrationDate'>) =>
+  (alerts ?? []).filter((a) => relevance(a, vehicleYear(v)) !== 'unlikely');
+
 // ---------- Rete (solo app Android: il servizio non consente le richieste dal browser) ----------
 
 export const recallsSupported = () => isNative();
@@ -141,7 +173,7 @@ async function http<T>(method: 'GET' | 'POST', url: string, data?: unknown): Pro
 
 export async function searchRecalls(brand: string, model?: string): Promise<RecallAlert[]> {
   const found = parseSearch(await http('POST', `${API}/search`, searchBody([brand, model].filter(Boolean).join(' '))));
-  const matching = found.filter((a) => matchesVehicle(a, brand, model)).slice(0, 10);
+  const matching = found.filter((a) => matchesVehicle(a, brand, model)).slice(0, 30);
   const out: RecallAlert[] = [];
   for (const a of matching) {
     try {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Vehicle } from '../types';
-import { alertPage, brandModel, checkRecalls, manufacturerSite, readRecalls, recallsSupported, type RecallAlert } from '../recalls';
+import { alertPage, brandModel, checkRecalls, manufacturerSite, productionYears, readRecalls, recallsSupported, relevance, vehicleYear, type RecallAlert } from '../recalls';
 import { openExternal } from '../platform';
 import { formatDate } from '../utils';
 import { Sheet } from './Sheet';
@@ -34,6 +34,9 @@ export function RecallSheet({ vehicle, onClose }: { vehicle: Vehicle; onClose: (
   const [msg, setMsg] = useState('');
   const bm = brandModel(vehicle.name);
   const brand = bm?.brand ?? vehicle.name;
+  const year = vehicleYear(vehicle);
+  const likely = alerts.filter((a) => relevance(a, year) !== 'unlikely');
+  const others = alerts.filter((a) => relevance(a, year) === 'unlikely');
 
   const refresh = async () => {
     setBusy(true);
@@ -54,8 +57,11 @@ export function RecallSheet({ vehicle, onClose }: { vehicle: Vehicle; onClose: (
     <Sheet title={`Richiami · ${vehicle.name}`} onClose={onClose}>
       {alerts.length > 0 ? (
         <p className="hint">
-          Nel sistema europeo Safety Gate ci {alerts.length === 1 ? 'è 1 richiamo' : `sono ${alerts.length} richiami`} per{' '}
-          {bm?.model ? `${brand} ${bm.model}` : brand}. Non è detto che riguardi la tua: dipende dal numero di telaio.
+          {likely.length > 0
+            ? `${likely.length === 1 ? '1 richiamo potrebbe' : `${likely.length} richiami potrebbero`} riguardare la tua ${bm?.model ? `${brand} ${bm.model}` : brand}${year ? ` del ${year}` : ''}.`
+            : `Nessuno dei richiami trovati riguarda auto prodotte nel ${year}.`}{' '}
+          Solo il numero di telaio dice con certezza se la tua è coinvolta.
+          {!year && ' Inserisci l’anno del veicolo per escludere i richiami di altri anni di produzione.'}
         </p>
       ) : (
         <p className="hint">
@@ -65,20 +71,13 @@ export function RecallSheet({ vehicle, onClose }: { vehicle: Vehicle; onClose: (
         </p>
       )}
 
-      <ul className="recall-list">
-        {alerts.map((a) => (
-          <li key={a.id}>
-            <div className="recall-head">
-              <b>{[a.product, a.model].filter(Boolean).join(' · ')}</b>
-              <span>{a.date ? formatDate(a.date) : ''} · {a.reference}</span>
-            </div>
-            {a.risk && <p><strong>Rischio:</strong> {a.risk}</p>}
-            {a.description && <p className="recall-desc">{a.description}</p>}
-            {a.measures?.length ? <p className="recall-measure">{a.measures.join(' · ')}</p> : null}
-            <button type="button" className="link-btn" onClick={() => void openExternal(alertPage(a.id))}>Leggi l’avviso completo ↗</button>
-          </li>
-        ))}
-      </ul>
+      <RecallList alerts={likely} />
+      {others.length > 0 && (
+        <details className="done-group">
+          <summary>Probabilmente no: altri anni di produzione ({others.length})</summary>
+          <RecallList alerts={others} />
+        </details>
+      )}
 
       <div className="stack">
         <button type="button" className="btn primary" onClick={() => void verifyWithVin(vehicle).then(setMsg)}>
@@ -94,5 +93,31 @@ export function RecallSheet({ vehicle, onClose }: { vehicle: Vehicle; onClose: (
         compaiono qui: il costruttore deve comunque avvisare per lettera i proprietari dei veicoli coinvolti.
       </p>
     </Sheet>
+  );
+}
+
+function RecallList({ alerts }: { alerts: RecallAlert[] }) {
+  if (!alerts.length) return null;
+  return (
+    <ul className="recall-list">
+      {alerts.map((a) => {
+        const years = productionYears([a.description, a.risk].filter(Boolean).join(' '));
+        return (
+          <li key={a.id}>
+            <div className="recall-head">
+              <b>{[a.product, a.model].filter(Boolean).join(' · ')}</b>
+              <span>
+                {a.date ? formatDate(a.date) : ''} · {a.reference}
+                {years ? ` · prodotte ${years.from === years.to ? `nel ${years.from}` : `${years.from}–${years.to}`}` : ''}
+              </span>
+            </div>
+            {a.risk && <p><strong>Rischio:</strong> {a.risk}</p>}
+            {a.description && <p className="recall-desc">{a.description}</p>}
+            {a.measures?.length ? <p className="recall-measure">{a.measures.join(' · ')}</p> : null}
+            <button type="button" className="link-btn" onClick={() => void openExternal(alertPage(a.id))}>Leggi l’avviso completo ↗</button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

@@ -9,7 +9,7 @@ import { Ring, urgencyColor } from '../components/Ring';
 import { Plate } from '../components/Plate';
 import { CameraIcon, FuelIcon, KindIcon, PlusIcon } from '../components/Icons';
 import { pickVehiclePhoto } from '../photo';
-import { readRecalls } from '../recalls';
+import { readRecalls, relevantAlerts } from '../recalls';
 import { RecallSheet } from '../components/RecallSheet';
 import type { Deadline, Expense } from '../types';
 import { formatDate } from '../utils';
@@ -46,7 +46,7 @@ export function Garage({ goToDeadlines, request, onRequestDone }: {
     window.addEventListener('mygarage:recalls', refresh);
     return () => window.removeEventListener('mygarage:recalls', refresh);
   }, []);
-  const withRecalls = data.vehicles.filter((v) => (recalls.byVehicle[v.id]?.length ?? 0) > 0);
+  const withRecalls = data.vehicles.filter((v) => relevantAlerts(recalls.byVehicle[v.id], v).length > 0);
   const [autoScan, setAutoScan] = useState(false);
   const [pending, setPending] = useState(false);
 
@@ -98,7 +98,7 @@ export function Garage({ goToDeadlines, request, onRequestDone }: {
       )}
 
       {withRecalls.map((v) => {
-        const n = recalls.byVehicle[v.id].length;
+        const n = relevantAlerts(recalls.byVehicle[v.id], v).length;
         return (
           <button key={v.id} type="button" className="recall-card" onClick={() => setRecallFor(v)}>
             <span className="next-ico" aria-hidden>⚠️</span>
