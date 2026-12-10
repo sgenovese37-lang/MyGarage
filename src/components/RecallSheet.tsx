@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Vehicle } from '../types';
-import { alertPage, brandModel, checkRecalls, manufacturerSite, productionYears, readRecalls, recallsSupported, relevance, vehicleYear, type RecallAlert } from '../recalls';
+import { alertPage, brandModel, checkRecalls, manufacturerSite, productionYears, readRecalls, recallsSupported, relevance, sinceActivation, vehicleYear, type RecallAlert } from '../recalls';
 import { openExternal } from '../platform';
 import { formatDate } from '../utils';
 import { Sheet } from './Sheet';
@@ -28,7 +28,9 @@ export async function verifyWithVin(v: Vehicle): Promise<string> {
 
 /** Possibili richiami per un veicolo, con verifica sul sito del costruttore */
 export function RecallSheet({ vehicle, onClose }: { vehicle: Vehicle; onClose: () => void }) {
-  const [alerts, setAlerts] = useState<RecallAlert[]>(() => readRecalls().byVehicle[vehicle.id] ?? []);
+  const [since, setSince] = useState(() => readRecalls().since);
+  const [all, setAll] = useState<RecallAlert[]>(() => readRecalls().byVehicle[vehicle.id] ?? []);
+  const alerts = sinceActivation(all, since);
   const [checkedAt, setCheckedAt] = useState(() => readRecalls().checkedAt);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -43,7 +45,8 @@ export function RecallSheet({ vehicle, onClose }: { vehicle: Vehicle; onClose: (
     setMsg('');
     try {
       const { cache } = await checkRecalls([vehicle], true);
-      setAlerts(cache.byVehicle[vehicle.id] ?? []);
+      setAll(cache.byVehicle[vehicle.id] ?? []);
+      setSince(cache.since);
       setCheckedAt(cache.checkedAt);
       window.dispatchEvent(new Event('mygarage:recalls'));
     } catch (e) {
@@ -66,7 +69,7 @@ export function RecallSheet({ vehicle, onClose }: { vehicle: Vehicle; onClose: (
       ) : (
         <p className="hint">
           {checkedAt
-            ? `Nessun richiamo trovato per ${bm?.model ? `${brand} ${bm.model}` : brand} nel sistema europeo Safety Gate (controllo del ${formatDate(new Date(checkedAt).toISOString().slice(0, 10))}).`
+            ? `Nessun nuovo richiamo per ${bm?.model ? `${brand} ${bm.model}` : brand}${since ? ` dal ${formatDate(since)}` : ''}. L’app controlla ogni giorno il sistema europeo Safety Gate e ti avvisa appena ne esce uno (ultimo controllo: ${formatDate(new Date(checkedAt).toISOString().slice(0, 10))}).`
             : 'Il controllo automatico non è ancora stato fatto.'}
         </p>
       )}

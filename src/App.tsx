@@ -119,7 +119,7 @@ export function App() {
           return data.vehicles.find((v) => v.id === id)?.name ?? 'il tuo veicolo';
         };
         // Solo i richiami che potrebbero riguardare il veicolo (non quelli di altri anni di produzione)
-        const relevant = new Set(data.vehicles.flatMap((v) => relevantAlerts(cache.byVehicle[v.id], v).map((x) => x.id)));
+        const relevant = new Set(data.vehicles.flatMap((v) => relevantAlerts(cache.byVehicle[v.id], v, cache.since).map((x) => x.id)));
         return notifyRecalls(fresh.filter((x) => relevant.has(x.id)), nameFor);
       })
       .catch(() => {
