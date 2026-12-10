@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeReminders, buildIcs, buildSchedule, googleCalendarUrl, notificationId, planNative, reminderBody, remindDaysFor, type ScheduledReminder } from './reminders';
+import { activeReminders, remindLabel, secondFor, buildIcs, buildSchedule, googleCalendarUrl, notificationId, planNative, reminderBody, remindDaysFor, type ScheduledReminder } from './reminders';
 import { defaultSettings, type Deadline, type GarageData } from './types';
 
 const dl = (id: string, date: string, extra: Partial<Deadline> = {}): Deadline => ({
@@ -117,5 +117,40 @@ describe('planNative', () => {
     expect(notificationId('x:2026-12-01:pre')).toBe(notificationId('x:2026-12-01:pre'));
     expect(notificationId('x:2026-12-01:pre')).not.toBe(notificationId('x:2026-12-01:day'));
     expect(notificationId('x')).toBeGreaterThan(0);
+  });
+});
+
+describe('preavvisi in settimane e secondo avviso', () => {
+  it('scrive il preavviso in modo naturale', () => {
+    expect(remindLabel(1)).toBe('1 giorno prima');
+    expect(remindLabel(3)).toBe('3 giorni prima');
+    expect(remindLabel(7)).toBe('1 settimana prima');
+    expect(remindLabel(14)).toBe('2 settimane prima');
+    expect(remindLabel(30)).toBe('1 mese prima');
+    expect(remindLabel(60)).toBe('2 mesi prima');
+    expect(remindLabel(15)).toBe('15 giorni prima');
+  });
+  it('usa il secondo avviso solo se è dopo il primo', () => {
+    expect(secondFor(30, 7)).toBe(7);
+    expect(secondFor(7, 7)).toBeNull();
+    expect(secondFor(7, 14)).toBeNull();
+    expect(secondFor(null, 3)).toBeNull();
+  });
+  it('programma tre notifiche con il secondo avviso', () => {
+    const d = { ...data([dl('a', '2027-01-31', { remindDays: 30 })]), settings: { ...defaultSettings(), secondReminder: 7 } };
+    expect(buildSchedule(d, name).map((x) => [x.key, x.fireDate])).toEqual([
+      ['a:2027-01-31:pre', '2027-01-01'],
+      ['a:2027-01-31:pre2', '2027-01-24'],
+      ['a:2027-01-31:day', '2027-01-31'],
+    ]);
+  });
+  it('salta il secondo avviso arretrato se la scadenza è arrivata', () => {
+    const p = planNative([{ key: 'z:2026-11-30:pre2', fireDate: '2026-11-23', deadlineDate: '2026-11-30', title: 'X', vehicle: 'V' }], {}, [], new Date('2026-12-01T12:00:00').getTime());
+    expect(p.notifications).toHaveLength(0);
+  });
+  it('aggiunge il secondo avviso al calendario', () => {
+    const ics = buildIcs([dl('a', '2027-01-31', { remindDays: 30 })], name, 7, new Date('2026-12-01T10:00:00Z'), 7);
+    expect(ics).toContain('TRIGGER:-P29DT15H');
+    expect(ics).toContain('TRIGGER:-P6DT15H');
   });
 });

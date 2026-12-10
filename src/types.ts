@@ -89,6 +89,8 @@ export interface DocumentItem {
 export interface Settings {
   /** Preavviso predefinito per le scadenze, in giorni */
   remindDaysBefore: number;
+  /** Secondo avviso in giorni (null = nessuno) */
+  secondReminder: number | null;
   /** Notifiche del dispositivo attivate dall'utente */
   notifications: boolean;
   /** Animazione all'avvio dell'app */
@@ -102,7 +104,7 @@ export interface Settings {
   onboarded: boolean;
 }
 
-export const defaultSettings = (): Settings => ({ remindDaysBefore: 7, notifications: false, intro: true, theme: 'scuro', accent: 'arancione', widget: false, onboarded: false });
+export const defaultSettings = (): Settings => ({ remindDaysBefore: 7, secondReminder: null, notifications: false, intro: true, theme: 'scuro', accent: 'arancione', widget: false, onboarded: false });
 
 export interface GarageData {
   version: 1;

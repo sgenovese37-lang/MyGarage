@@ -1,0 +1,254 @@
+import { isNative } from './platform';
+import type { Vehicle } from './types';
+
+/**
+ * Campagne di richiamo dei veicoli dal sistema europeo Safety Gate (ex RAPEX).
+ * Il confronto per marca e modello è indicativo: solo il numero di telaio, sul sito
+ * del costruttore, dice con certezza se un veicolo è coinvolto.
+ *
+ * API pubblica, senza chiave: ricerca POST /public/api/search e dettaglio
+ * GET /public/api/notification/{id}. Dati © Unione europea, CC BY 4.0.
+ */
+const API = 'https://ec.europa.eu/safety-gate-alerts/public/api';
+export const alertPage = (id: number) => `https://ec.europa.eu/safety-gate-alerts/screen/webReport/alertDetail/${id}?lang=it`;
+
+const CACHE_KEY = 'mygarage:recalls';
+const CHECK_EVERY_MS = 20 * 60 * 60 * 1000;
+const YEARS_BACK = 6;
+
+// ---------- Marca e modello ----------
+
+const MULTI_WORD_BRANDS = ['alfa romeo', 'land rover', 'aston martin', 'rolls royce', 'mercedes benz', 'harley davidson', 'moto guzzi', 'royal enfield'];
+
+const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+
+/** "Peugeot 3008 GT Line" → { brand: "Peugeot", model: "3008" } */
+export function brandModel(name: string): { brand: string; model?: string } | null {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return null;
+  const two = norm(words.slice(0, 2).join(' '));
+  const brandWords = MULTI_WORD_BRANDS.includes(two) || norm(words[0]) === 'mercedes' && /benz/i.test(words[1] ?? '') ? 2 : 1;
+  const brand = words.slice(0, brandWords).join(' ');
+  const model = words[brandWords];
+  return { brand, model };
+}
+
+// ---------- Risposte dell'API ----------
+
+export interface RecallSummary {
+  id: number;
+  reference: string;
+  date: string;
+  product: string;
+  model: string;
+  brands: string[];
+}
+
+export interface RecallAlert extends RecallSummary {
+  description?: string;
+  risk?: string;
+  measures?: string[];
+  models?: string[];
+  country?: string;
+}
+
+interface Localized { language?: { key?: string }; [k: string]: unknown }
+const pickLang = <T extends Localized>(list: T[] | undefined): T | undefined =>
+  list?.find((v) => v.language?.key === 'it') ?? list?.find((v) => v.language?.key === 'en') ?? list?.[0];
+
+/** Corpo della ricerca: vanno inviati tutti i campi, altrimenti il servizio risponde 405 */
+export function searchBody(text: string, now = new Date()) {
+  const y = now.getFullYear();
+  return {
+    criteria: { year: Array.from({ length: YEARS_BACK }, (_, i) => y - i) },
+    searchCriteriaForNotification: false,
+    isLaunched: true,
+    isLaunchSearch: true,
+    pagination: { sortField: 'PUBLICATION_DATE', sortOrder: 'DESC', totalElements: 0, numberElements: 100, page: 0 },
+    fullTextSearch: text,
+    language: 'it',
+    displayDefaultResults: false,
+    isForMostRecent: false,
+  };
+}
+
+export function parseSearch(json: unknown): RecallSummary[] {
+  const content = (json as { content?: unknown[] })?.content;
+  if (!Array.isArray(content)) return [];
+  return content.flatMap((raw) => {
+    const r = raw as { id?: number; reference?: string; publicationDate?: string; product?: { name?: string; nameSpecific?: string; brands?: { brand?: string }[] } };
+    if (typeof r.id !== 'number') return [];
+    return [{
+      id: r.id,
+      reference: r.reference ?? '',
+      date: (r.publicationDate ?? '').slice(0, 10),
+      product: r.product?.name ?? '',
+      model: r.product?.nameSpecific ?? '',
+      brands: (r.product?.brands ?? []).map((b) => b.brand ?? '').filter(Boolean),
+    }];
+  });
+}
+
+export function parseDetail(json: unknown, base: RecallSummary): RecallAlert {
+  const d = json as {
+    country?: { name?: string };
+    product?: { versions?: (Localized & { name?: string; description?: string })[]; modelTypes?: { modelType?: string }[]; productCategory?: { name?: string } };
+    risk?: { versions?: (Localized & { riskDescription?: string })[] };
+    measureTaken?: { measures?: { measureType?: { name?: string }; measureCategory?: { name?: string } }[] };
+  };
+  const version = pickLang(d?.product?.versions);
+  const risk = pickLang(d?.risk?.versions);
+  return {
+    ...base,
+    description: version?.description || undefined,
+    risk: risk?.riskDescription || undefined,
+    measures: (d?.measureTaken?.measures ?? []).map((m) => m.measureType?.name ?? m.measureCategory?.name ?? '').filter(Boolean),
+    models: (d?.product?.modelTypes ?? []).map((m) => m.modelType ?? '').filter(Boolean),
+    country: d?.country?.name,
+  };
+}
+
+const VEHICLE_WORDS = /auto|veicol|vettur|motocicl|\bmoto|scooter|ciclomotor|quadriciclo|furgon|camion|\bcar\b|vehicle|motorcycle/i;
+
+/** Avviso che riguarda (probabilmente) quel veicolo: stessa marca, veicolo a motore, modello citato */
+export function matchesVehicle(a: RecallSummary, brand: string, model?: string): boolean {
+  const b = norm(brand);
+  const brandOk = a.brands.some((x) => norm(x) === b || norm(x).startsWith(`${b} `) || norm(x).includes(b));
+  if (!brandOk) return false;
+  if (!VEHICLE_WORDS.test(`${a.product} ${a.model}`)) return false;
+  if (!model) return true;
+  const m = norm(model);
+  return ` ${norm(a.model)} ${norm(a.product)} `.includes(` ${m} `) || norm(a.model).replace(/ /g, '').includes(m.replace(/ /g, ''));
+}
+
+// ---------- Rete (solo app Android: il servizio non consente le richieste dal browser) ----------
+
+export const recallsSupported = () => isNative();
+
+async function http<T>(method: 'GET' | 'POST', url: string, data?: unknown): Promise<T> {
+  const { CapacitorHttp } = await import('@capacitor/core');
+  const res = await CapacitorHttp.request({
+    method,
+    url,
+    data,
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    connectTimeout: 20000,
+    readTimeout: 30000,
+  });
+  if (res.status < 200 || res.status >= 300) throw new Error(`il servizio Safety Gate ha risposto ${res.status}`);
+  return (typeof res.data === 'string' ? JSON.parse(res.data) : res.data) as T;
+}
+
+export async function searchRecalls(brand: string, model?: string): Promise<RecallAlert[]> {
+  const found = parseSearch(await http('POST', `${API}/search`, searchBody([brand, model].filter(Boolean).join(' '))));
+  const matching = found.filter((a) => matchesVehicle(a, brand, model)).slice(0, 10);
+  const out: RecallAlert[] = [];
+  for (const a of matching) {
+    try {
+      out.push(parseDetail(await http('GET', `${API}/notification/${a.id}?language=it`), a));
+    } catch {
+      out.push(a); // senza dettagli, ma comunque segnalato
+    }
+  }
+  return out;
+}
+
+// ---------- Archivio locale e controllo periodico ----------
+
+export interface RecallCache {
+  checkedAt: number;
+  /** Avvisi per veicolo (id del veicolo) */
+  byVehicle: Record<string, RecallAlert[]>;
+  /** Avvisi già notificati o visti al primo controllo */
+  seen: number[];
+  baseline: boolean;
+}
+
+export function readRecalls(): RecallCache {
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null') as RecallCache | null;
+    if (c && typeof c.checkedAt === 'number') return c;
+  } catch {
+    /* ignora */
+  }
+  return { checkedAt: 0, byVehicle: {}, seen: [], baseline: false };
+}
+
+function writeRecalls(c: RecallCache) {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(c));
+  } catch {
+    /* spazio esaurito: si riproverà */
+  }
+}
+
+/** Avvisi nuovi rispetto a quelli già visti (al primo controllo nessuno, per non sommergere di notifiche) */
+export function newAlerts(prev: RecallCache, byVehicle: Record<string, RecallAlert[]>): RecallAlert[] {
+  if (!prev.baseline) return [];
+  const seen = new Set(prev.seen);
+  const out = new Map<number, RecallAlert>();
+  for (const list of Object.values(byVehicle)) for (const a of list) if (!seen.has(a.id)) out.set(a.id, a);
+  return [...out.values()];
+}
+
+/**
+ * Controlla i richiami per tutti i veicoli (al massimo una volta ogni 20 ore, salvo `force`).
+ * Restituisce l'archivio aggiornato e gli avvisi nuovi da notificare.
+ */
+export async function checkRecalls(vehicles: Vehicle[], force = false): Promise<{ cache: RecallCache; fresh: RecallAlert[] }> {
+  const prev = readRecalls();
+  if (!force && Date.now() - prev.checkedAt < CHECK_EVERY_MS) return { cache: prev, fresh: [] };
+  const byVehicle: Record<string, RecallAlert[]> = {};
+  const queries = new Map<string, Promise<RecallAlert[]>>();
+  for (const v of vehicles) {
+    const bm = brandModel(v.name);
+    if (!bm) continue;
+    const key = norm(`${bm.brand} ${bm.model ?? ''}`);
+    if (!queries.has(key)) queries.set(key, searchRecalls(bm.brand, bm.model));
+    byVehicle[v.id] = await queries.get(key)!;
+  }
+  const fresh = newAlerts(prev, byVehicle);
+  const all = new Set([...prev.seen, ...Object.values(byVehicle).flat().map((a) => a.id)]);
+  const cache: RecallCache = { checkedAt: Date.now(), byVehicle, seen: [...all], baseline: true };
+  writeRecalls(cache);
+  return { cache, fresh };
+}
+
+export async function notifyRecalls(alerts: RecallAlert[], vehicleNameFor: (a: RecallAlert) => string) {
+  if (!alerts.length || !isNative()) return;
+  const { LocalNotifications } = await import('@capacitor/local-notifications');
+  if ((await LocalNotifications.checkPermissions()).display !== 'granted') return;
+  await LocalNotifications.schedule({
+    notifications: alerts.slice(0, 5).map((a, i) => ({
+      id: 1_900_000_000 + (a.id % 90_000_000),
+      title: `Possibile richiamo: ${vehicleNameFor(a)}`,
+      body: `${a.product}${a.model ? ` ${a.model}` : ''}. Verifica con il numero di telaio.`,
+      schedule: { at: new Date(Date.now() + 2000 + i * 500) },
+      extra: { tab: 'garage' },
+    })),
+  });
+}
+
+// ---------- Verifica con il telaio sul sito del costruttore ----------
+
+const BRAND_SITES: Record<string, string> = {
+  peugeot: 'https://www.peugeot.it', citroen: 'https://www.citroen.it', ds: 'https://www.dsautomobiles.it', opel: 'https://www.opel.it',
+  fiat: 'https://www.fiat.it', 'alfa romeo': 'https://www.alfaromeo.it', lancia: 'https://www.lancia.it', jeep: 'https://www.jeep-official.it',
+  abarth: 'https://www.abarth.it', volkswagen: 'https://www.volkswagen.it', vw: 'https://www.volkswagen.it', audi: 'https://www.audi.it',
+  skoda: 'https://www.skoda-auto.it', seat: 'https://www.seat.it', cupra: 'https://www.cupraofficial.it', bmw: 'https://www.bmw.it',
+  mini: 'https://www.mini.it', mercedes: 'https://www.mercedes-benz.it', 'mercedes benz': 'https://www.mercedes-benz.it',
+  renault: 'https://www.renault.it', dacia: 'https://www.dacia.it', toyota: 'https://www.toyota.it', lexus: 'https://www.lexus.it',
+  ford: 'https://www.ford.it', nissan: 'https://www.nissan.it', kia: 'https://www.kia.com/it', hyundai: 'https://www.hyundai.com/it',
+  mazda: 'https://www.mazda.it', suzuki: 'https://www.suzuki.it', honda: 'https://www.honda.it', volvo: 'https://www.volvocars.com/it',
+  tesla: 'https://www.tesla.com/it_it', mitsubishi: 'https://www.mitsubishi-auto.it', 'land rover': 'https://www.landrover.it',
+  jaguar: 'https://www.jaguar.it', porsche: 'https://www.porsche.com/italy', mg: 'https://www.mgmotor.it', byd: 'https://www.byd.com/it',
+  piaggio: 'https://www.piaggio.com/it_IT', vespa: 'https://www.vespa.com/it_IT', yamaha: 'https://www.yamaha-motor.eu/it/it',
+  ducati: 'https://www.ducati.com/it/it', kawasaki: 'https://www.kawasaki.it', aprilia: 'https://www.aprilia.com/it_IT',
+};
+
+/** Sito ufficiale del costruttore, o una ricerca se la marca non è in elenco */
+export function manufacturerSite(brand: string): { url: string; known: boolean } {
+  const site = BRAND_SITES[norm(brand)];
+  if (site) return { url: site, known: true };
+  return { url: `https://www.google.com/search?q=${encodeURIComponent(`${brand} campagne di richiamo verifica telaio`)}`, known: false };
+}

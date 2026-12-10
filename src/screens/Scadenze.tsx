@@ -11,7 +11,7 @@ import { PageHead } from '../components/PageHead';
 import { Ring } from '../components/Ring';
 import { CarArt } from '../components/CarArt';
 import { vehicleBody, vehicleColor } from '../carModels';
-import { buildIcs, googleCalendarUrl, REMIND_OPTIONS, saveIcs } from '../reminders';
+import { buildIcs, googleCalendarUrl, REMIND_OPTIONS, remindLabel, saveIcs, withCurrent } from '../reminders';
 import { openExternal } from '../platform';
 import { completeDeadline, deadlineKind, proposedNext } from '../rules';
 import { NextDeadlineDialog } from '../components/NextDeadlineDialog';
@@ -148,9 +148,9 @@ export function Scadenze() {
                 setEditing({ ...editing, remindDays: v === 'default' ? undefined : v === 'off' ? null : Number(v) });
               }}
             >
-              <option value="default">Predefinito ({defaultDays === 1 ? '1 giorno' : `${defaultDays} giorni`} prima)</option>
-              {REMIND_OPTIONS.map((n) => (
-                <option key={n} value={n}>{n === 1 ? '1 giorno prima' : `${n} giorni prima`}</option>
+              <option value="default">Predefinito ({remindLabel(defaultDays)})</option>
+              {withCurrent(REMIND_OPTIONS, editing.remindDays).map((n) => (
+                <option key={n} value={n}>{remindLabel(n)}</option>
               ))}
               <option value="0">Solo il giorno stesso</option>
               <option value="off">Nessun promemoria</option>
@@ -169,7 +169,7 @@ export function Scadenze() {
                 type="button"
                 className="btn"
                 onClick={() =>
-                  void saveIcs(buildIcs([editing], vehicleName, defaultDays), `${editing.title.trim().replace(/[^\w-]+/g, '-').toLowerCase() || 'scadenza'}.ics`)
+                  void saveIcs(buildIcs([editing], vehicleName, defaultDays, new Date(), data.settings.secondReminder), `${editing.title.trim().replace(/[^\w-]+/g, '-').toLowerCase() || 'scadenza'}.ics`)
                 }
               >
                 Altro (.ics)

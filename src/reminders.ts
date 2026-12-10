@@ -2,7 +2,26 @@ import type { Deadline, GarageData } from './types';
 import { daysUntil, formatDate, todayIso } from './utils';
 import { isNative, saveFile } from './platform';
 
-export const REMIND_OPTIONS = [1, 3, 7, 15, 30] as const;
+export const REMIND_OPTIONS = [1, 3, 7, 14, 30, 60] as const;
+/** Secondo avviso, più vicino alla scadenza del primo */
+export const SECOND_OPTIONS = [1, 3, 7, 14] as const;
+
+/** "1 settimana prima", "2 mesi prima"… */
+export function remindLabel(days: number): string {
+  if (days === 1) return '1 giorno prima';
+  if (days === 7) return '1 settimana prima';
+  if (days % 30 === 0) return days === 30 ? '1 mese prima' : `${days / 30} mesi prima`;
+  if (days % 7 === 0) return `${days / 7} settimane prima`;
+  return `${days} giorni prima`;
+}
+
+/** Opzioni di una tendina, includendo il valore attuale se non è tra quelle standard */
+export const withCurrent = (options: readonly number[], current?: number | null) =>
+  current != null && current > 0 && !options.includes(current) ? [...options, current].sort((a, b) => a - b) : [...options];
+
+/** Il secondo avviso vale solo se cade dopo il primo e prima della scadenza */
+export const secondFor = (first: number | null, second: number | null | undefined) =>
+  first !== null && second != null && second > 0 && second < first ? second : null;
 
 /** Cache condivisa con il service worker (vedi public/sw.js) */
 export const REMINDER_CACHE = 'mygarage-reminders';
@@ -51,6 +70,8 @@ export function buildSchedule(data: GarageData, vehicleName: (id: string) => str
     if (d.done || days === null) continue;
     const base = { deadlineDate: d.date, title: d.title, vehicle: vehicleName(d.vehicleId) };
     if (days > 0) out.push({ ...base, key: `${d.id}:${d.date}:pre`, fireDate: addDays(d.date, -days) });
+    const second = secondFor(days, data.settings.secondReminder);
+    if (second) out.push({ ...base, key: `${d.id}:${d.date}:pre2`, fireDate: addDays(d.date, -second) });
     out.push({ ...base, key: `${d.id}:${d.date}:day`, fireDate: d.date });
   }
   return out;
@@ -67,6 +88,7 @@ export function buildIcs(
   vehicleName: (id: string) => string,
   defaultDays: number,
   now = new Date(),
+  secondDays: number | null = null,
 ): string {
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MyGarage//IT', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
@@ -84,8 +106,10 @@ export function buildIcs(
       `DESCRIPTION:${icsText(`Scadenza registrata in MyGarage${d.notes ? `\n${d.notes}` : ''}`)}`,
     );
     // Per un evento di un giorno l'avviso è relativo alla mezzanotte: 9:00 di N giorni prima = -(N-1)g 15h
-    if (days !== null && days > 0) {
-      lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(`${d.title} tra ${days} g`)}`, `TRIGGER:-P${days - 1}DT15H`, 'END:VALARM');
+    for (const n of [days, secondFor(days, secondDays)]) {
+      if (n !== null && n > 0) {
+        lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(`${d.title} tra ${n} g`)}`, `TRIGGER:-P${n - 1}DT15H`, 'END:VALARM');
+      }
     }
     if (days !== null) {
       lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(`${d.title} scade oggi`)}`, 'TRIGGER:PT9H', 'END:VALARM');
@@ -239,7 +263,7 @@ export function planNative(
       shown.add(r.key); // già consegnata dal sistema
       continue;
     }
-    if (r.key.endsWith(':pre') && daysUntil(r.deadlineDate, today) <= 0) {
+    if (/:pre2?$/.test(r.key) && daysUntil(r.deadlineDate, today) <= 0) {
       shown.add(r.key); // la scadenza è arrivata: basta l'avviso del giorno
       continue;
     }
