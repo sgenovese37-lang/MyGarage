@@ -19,7 +19,8 @@ Funziona offline e i dati restano sul dispositivo.
 - **Tema chiaro, scuro o automatico** e 8 colori principali.
 - **Scadenze automatiche** — inserendo immatricolazione, ultima revisione, scadenza di polizza e bollo, l’app crea le scadenze: revisione entro 4 anni dall’immatricolazione e poi ogni 2 anni, a fine mese (art. 80 CdS, auto e moto). Segnando come completata una revisione, un’assicurazione o un bollo, chiede la data della successiva proponendo quella calcolata (utile per le polizze a rate) e la crea.
 - **Verifica online** — pulsanti che aprono il Portale dell’Automobilista e ACI copiando la targa. Non esistono API pubbliche gratuite per leggere questi dati dalla targa, quindi la verifica resta manuale.
-- **Promemoria** — preavviso predefinito (1–30 giorni) o personalizzato per ogni scadenza; avvisi in evidenza nel Garage e contatore sulla scheda Scadenze; notifiche sul telefono; aggiunta a Google Calendar o esportazione `.ics` per qualunque calendario.
+- **Richiami dei costruttori** — ogni giorno l’app cerca nel sistema europeo Safety Gate le campagne di richiamo per marca e modello dei tuoi veicoli e ti avvisa delle nuove; la verifica definitiva si fa con il numero di telaio sul sito del costruttore (pulsante dedicato, telaio copiato). Codice: `src/recalls.ts`.
+- **Promemoria** — preavviso predefinito (da 1 giorno a 2 mesi) o personalizzato per ogni scadenza, con un secondo avviso facoltativo; avvisi in evidenza nel Garage e contatore sulla scheda Scadenze; notifiche sul telefono; aggiunta a Google Calendar o esportazione `.ics` per qualunque calendario.
 - **Spese** — totale registrato, spesa del mese corrente, riepilogo per categoria e storico.
 - **Documenti** — libretto, polizza, ricevute, con data di scadenza e allegato (foto o PDF).
 - **Dati** — esporta/importa un backup JSON, carica dati di esempio o cancella tutto.
