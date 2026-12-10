@@ -46,7 +46,7 @@ export function Garage({ goToDeadlines, request, onRequestDone }: {
     window.addEventListener('mygarage:recalls', refresh);
     return () => window.removeEventListener('mygarage:recalls', refresh);
   }, []);
-  const withRecalls = data.vehicles.filter((v) => relevantAlerts(recalls.byVehicle[v.id], v).length > 0);
+  const withRecalls = data.vehicles.filter((v) => relevantAlerts(recalls.byVehicle[v.id], v, recalls.since).length > 0);
   const [autoScan, setAutoScan] = useState(false);
   const [pending, setPending] = useState(false);
 
@@ -98,7 +98,7 @@ export function Garage({ goToDeadlines, request, onRequestDone }: {
       )}
 
       {withRecalls.map((v) => {
-        const n = relevantAlerts(recalls.byVehicle[v.id], v).length;
+        const n = relevantAlerts(recalls.byVehicle[v.id], v, recalls.since).length;
         return (
           <button key={v.id} type="button" className="recall-card" onClick={() => setRecallFor(v)}>
             <span className="next-ico" aria-hidden>⚠️</span>

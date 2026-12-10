@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { productionYears, relevance, relevantAlerts, brandModel, manufacturerSite, matchesVehicle, newAlerts, parseDetail, parseSearch, searchBody, type RecallCache } from './recalls';
+import { sinceActivation, productionYears, relevance, relevantAlerts, brandModel, manufacturerSite, matchesVehicle, newAlerts, parseDetail, parseSearch, searchBody, type RecallCache } from './recalls';
 
 // Risposte inventate nel formato documentato dell'API Safety Gate
 const SEARCH = {
@@ -103,5 +103,14 @@ describe('anni di produzione', () => {
     expect(relevance(base, 2019)).toBe('unknown');
     expect(relevance(old, undefined)).toBe('unknown');
     expect(relevantAlerts([old, recent, base], { year: 2019 }).length).toBe(2);
+  });
+});
+
+describe('solo i richiami dal giorno di attivazione', () => {
+  const a = (id: number, date: string) => ({ id, reference: '', date, product: 'Autovettura', model: '3008', brands: ['Peugeot'] });
+  it('nasconde quelli pubblicati prima', () => {
+    const list = [a(1, '2024-05-02'), a(2, '2026-12-10'), a(3, '2027-01-15')];
+    expect(sinceActivation(list, '2026-12-10').map((x) => x.id)).toEqual([2, 3]);
+    expect(relevantAlerts(list, { year: 2019 }, '2026-12-11').map((x) => x.id)).toEqual([3]);
   });
 });

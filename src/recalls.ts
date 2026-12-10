@@ -1,5 +1,6 @@
 import { isNative } from './platform';
 import type { Vehicle } from './types';
+import { todayIso } from './utils';
 
 /**
  * Campagne di richiamo dei veicoli dal sistema europeo Safety Gate (ex RAPEX).
@@ -149,9 +150,13 @@ export function relevance(a: RecallAlert, vehicleYear?: number): Relevance {
 export const vehicleYear = (v: Pick<Vehicle, 'year' | 'registrationDate'>) =>
   v.year ?? (v.registrationDate ? Number(v.registrationDate.slice(0, 4)) : undefined);
 
-/** Richiami che potrebbero riguardare il veicolo (esclusi quelli di altri anni di produzione) */
-export const relevantAlerts = (alerts: RecallAlert[] | undefined, v: Pick<Vehicle, 'year' | 'registrationDate'>) =>
-  (alerts ?? []).filter((a) => relevance(a, vehicleYear(v)) !== 'unlikely');
+/** Richiami pubblicati dal giorno di attivazione del servizio (quelli precedenti non si mostrano) */
+export const sinceActivation = (alerts: RecallAlert[] | undefined, since?: string) =>
+  (alerts ?? []).filter((a) => !since || !a.date || a.date >= since);
+
+/** Richiami da segnalare: recenti e non relativi ad altri anni di produzione */
+export const relevantAlerts = (alerts: RecallAlert[] | undefined, v: Pick<Vehicle, 'year' | 'registrationDate'>, since?: string) =>
+  sinceActivation(alerts, since).filter((a) => relevance(a, vehicleYear(v)) !== 'unlikely');
 
 // ---------- Rete (solo app Android: il servizio non consente le richieste dal browser) ----------
 
@@ -194,12 +199,22 @@ export interface RecallCache {
   /** Avvisi già notificati o visti al primo controllo */
   seen: number[];
   baseline: boolean;
+  /** Data di attivazione del servizio (ISO): si mostrano solo i richiami pubblicati da quel giorno */
+  since?: string;
 }
 
 export function readRecalls(): RecallCache {
   try {
     const c = JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null') as RecallCache | null;
-    if (c && typeof c.checkedAt === 'number') return c;
+    if (c && typeof c.checkedAt === 'number') {
+      if (!c.since) {
+        // Archivi delle versioni precedenti: il servizio vale da oggi, e la data resta fissata
+        const fixed = { ...c, since: todayIso() };
+        writeRecalls(fixed);
+        return fixed;
+      }
+      return c;
+    }
   } catch {
     /* ignora */
   }
@@ -241,7 +256,7 @@ export async function checkRecalls(vehicles: Vehicle[], force = false): Promise<
   }
   const fresh = newAlerts(prev, byVehicle);
   const all = new Set([...prev.seen, ...Object.values(byVehicle).flat().map((a) => a.id)]);
-  const cache: RecallCache = { checkedAt: Date.now(), byVehicle, seen: [...all], baseline: true };
+  const cache: RecallCache = { checkedAt: Date.now(), byVehicle, seen: [...all], baseline: true, since: prev.since ?? todayIso() };
   writeRecalls(cache);
   return { cache, fresh };
 }
