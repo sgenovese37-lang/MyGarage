@@ -67,7 +67,7 @@ async function checkReminders() {
     if (notified.has(r.key) || r.fireDate > today) continue;
     const n = daysUntil(r.deadlineDate, today);
     // Se la scadenza è già arrivata, l'avviso anticipato non serve più: resta solo quello del giorno
-    if (r.key.endsWith(':pre') && n <= 0) {
+    if (/:pre2?$/.test(r.key) && n <= 0) {
       notified.add(r.key);
       continue;
     }

@@ -9,6 +9,8 @@ import { Ring, urgencyColor } from '../components/Ring';
 import { Plate } from '../components/Plate';
 import { CameraIcon, FuelIcon, KindIcon, PlusIcon } from '../components/Icons';
 import { pickVehiclePhoto } from '../photo';
+import { readRecalls } from '../recalls';
+import { RecallSheet } from '../components/RecallSheet';
 import type { Deadline, Expense } from '../types';
 import { formatDate } from '../utils';
 import { openExternal } from '../platform';
@@ -37,6 +39,14 @@ export function Garage({ goToDeadlines, request, onRequestDone }: {
   const [editing, setEditing] = useState<Vehicle | null>(null);
   const [added, setAdded] = useState<Vehicle | null>(null);
   const [showFuel, setShowFuel] = useState(false);
+  const [recalls, setRecalls] = useState(readRecalls);
+  const [recallFor, setRecallFor] = useState<Vehicle | null>(null);
+  useEffect(() => {
+    const refresh = () => setRecalls(readRecalls());
+    window.addEventListener('mygarage:recalls', refresh);
+    return () => window.removeEventListener('mygarage:recalls', refresh);
+  }, []);
+  const withRecalls = data.vehicles.filter((v) => (recalls.byVehicle[v.id]?.length ?? 0) > 0);
   const [autoScan, setAutoScan] = useState(false);
   const [pending, setPending] = useState(false);
 
@@ -86,6 +96,20 @@ export function Garage({ goToDeadlines, request, onRequestDone }: {
       ) : (
         <VehicleCarousel vehicles={data.vehicles} deadlines={data.deadlines} expenses={data.expenses} onOpen={setEditing} />
       )}
+
+      {withRecalls.map((v) => {
+        const n = recalls.byVehicle[v.id].length;
+        return (
+          <button key={v.id} type="button" className="recall-card" onClick={() => setRecallFor(v)}>
+            <span className="next-ico" aria-hidden>⚠️</span>
+            <span className="next-txt">
+              <b>{n === 1 ? 'Possibile richiamo' : `${n} possibili richiami`} · {v.name}</b>
+              <span>Campagna del costruttore: verifica con il numero di telaio</span>
+            </span>
+            <span className="next-chev" aria-hidden>›</span>
+          </button>
+        );
+      })}
 
       {upcoming.length > 0 && (
         <>
@@ -155,6 +179,7 @@ export function Garage({ goToDeadlines, request, onRequestDone }: {
         />
       )}
       {showFuel && <FuelSheet onClose={() => setShowFuel(false)} />}
+      {recallFor && <RecallSheet vehicle={recallFor} onClose={() => setRecallFor(null)} />}
     </>
   );
 }
@@ -262,6 +287,8 @@ function VehicleForm(props: {
   const [techOpen, setTechOpen] = useState(() =>
     [v.fuel, v.displacement, v.powerKw, v.gearbox, v.euroClass, v.tires, v.vin].some((x) => x !== undefined),
   );
+
+  const [showRecalls, setShowRecalls] = useState(false);
 
   // Foto del veicolo
   const [photoBusy, setPhotoBusy] = useState(false);
@@ -565,6 +592,12 @@ function VehicleForm(props: {
       {v.plate?.trim() && (
         <>
           <h3 className="form-section">Verifica online</h3>
+          {!props.isNew && v.name.trim() && (
+            <button type="button" className="btn recall-btn" onClick={() => setShowRecalls(true)}>
+              <span>🔍 Richiami del costruttore</span>
+              <small>Campagne di richiamo per {v.name.trim()} e verifica con il telaio</small>
+            </button>
+          )}
           <p className="hint">Apre il sito ufficiale e copia la targa <b>{v.plate.trim().toUpperCase()}</b>: incollala nel modulo di verifica.</p>
           <div className="checks">
             {OFFICIAL_CHECKS.map((c) => (
@@ -577,6 +610,7 @@ function VehicleForm(props: {
         </>
       )}
 
+      {showRecalls && <RecallSheet vehicle={v} onClose={() => setShowRecalls(false)} />}
       {review && <ScanReview title={review.title} fields={review.fields} onApply={review.apply} onClose={() => setReview(null)} />}
 
       {!props.isNew && <p className="hint">Eliminando il veicolo verranno rimosse anche le sue scadenze, spese e documenti.</p>}

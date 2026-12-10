@@ -18,6 +18,7 @@ import { applyTheme, watchSystemTheme } from './theme';
 import { LockScreen } from './components/LockScreen';
 import { readLock, RELOCK_AFTER_MS } from './lock';
 import { syncWidget } from './widget';
+import { checkRecalls, notifyRecalls, readRecalls } from './recalls';
 import { WhatsNewDialog } from './components/WhatsNewDialog';
 import { markSeen, pendingNotes, type VersionNotes } from './whatsnew';
 
@@ -103,6 +104,26 @@ export function App() {
     return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
   const unlocked = !lock;
+
+  // Richiami dei costruttori: controllo all'avvio (al massimo ogni 20 ore, subito per i veicoli nuovi)
+  const vehicleKey = data.vehicles.map((v) => `${v.id}:${v.name}`).join('|');
+  useEffect(() => {
+    if (!introDone || !unlocked || !isNative() || data.vehicles.length === 0) return;
+    const known = readRecalls().byVehicle;
+    const force = data.vehicles.some((v) => !(v.id in known));
+    void checkRecalls(data.vehicles, force)
+      .then(({ cache, fresh }) => {
+        window.dispatchEvent(new Event('mygarage:recalls'));
+        const nameFor = (a: { id: number }) => {
+          const id = Object.entries(cache.byVehicle).find(([, list]) => list.some((x) => x.id === a.id))?.[0];
+          return data.vehicles.find((v) => v.id === id)?.name ?? 'il tuo veicolo';
+        };
+        return notifyRecalls(fresh, nameFor);
+      })
+      .catch(() => {
+        /* senza rete o servizio non disponibile: si riprova al prossimo avvio */
+      });
+  }, [introDone, unlocked, vehicleKey]);
 
   const [whatsNew, setWhatsNew] = useState<{ current: AppVersion; releases: VersionNotes[] } | null>(null);
   const [whatsNewChecked, setWhatsNewChecked] = useState(!isNative());

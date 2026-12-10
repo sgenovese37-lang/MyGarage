@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useGarage, useVehicleName } from '../store';
-import { buildIcs, getNotificationPermission, REMIND_OPTIONS, requestNotifications, saveIcs, type Permission } from '../reminders';
+import { buildIcs, getNotificationPermission, REMIND_OPTIONS, remindLabel, requestNotifications, saveIcs, SECOND_OPTIONS, withCurrent, type Permission } from '../reminders';
 import { isNative } from '../platform';
 import { Field, Sheet } from './Sheet';
 
@@ -14,7 +14,7 @@ export function RemindersSheet({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     void getNotificationPermission().then(setPermission);
   }, []);
-  const { remindDaysBefore, notifications } = data.settings;
+  const { remindDaysBefore, notifications, secondReminder } = data.settings;
   const setSettings = (patch: Partial<typeof data.settings>) =>
     update((d) => ({ ...d, settings: { ...d.settings, ...patch } }));
 
@@ -27,18 +27,34 @@ export function RemindersSheet({ onClose }: { onClose: () => void }) {
 
   const open = data.deadlines.filter((d) => !d.done);
   const exportAll = () =>
-    void saveIcs(buildIcs(open, vehicleName, remindDaysBefore), 'mygarage-scadenze.ics');
+    void saveIcs(buildIcs(open, vehicleName, remindDaysBefore, new Date(), secondReminder), 'mygarage-scadenze.ics');
 
   return (
     <Sheet title="Promemoria" onClose={onClose}>
       <Field label="Avvisami prima della scadenza">
         <select value={remindDaysBefore} onChange={(e) => setSettings({ remindDaysBefore: Number(e.target.value) })}>
-          {REMIND_OPTIONS.map((n) => (
-            <option key={n} value={n}>{n === 1 ? '1 giorno prima' : `${n} giorni prima`}</option>
+          {withCurrent(REMIND_OPTIONS, remindDaysBefore).map((n) => (
+            <option key={n} value={n}>{remindLabel(n)}</option>
           ))}
         </select>
       </Field>
-      <p className="hint">Puoi cambiare il preavviso di una singola scadenza aprendola.</p>
+      <Field label="Secondo avviso">
+        <select
+          value={secondReminder ?? 'off'}
+          onChange={(e) => setSettings({ secondReminder: e.target.value === 'off' ? null : Number(e.target.value) })}
+        >
+          <option value="off">Nessuno</option>
+          {withCurrent(SECOND_OPTIONS, secondReminder).map((n) => (
+            <option key={n} value={n} disabled={n >= remindDaysBefore}>{remindLabel(n)}</option>
+          ))}
+        </select>
+      </Field>
+      <p className="hint">
+        {secondReminder && secondReminder < remindDaysBefore
+          ? `Ti avviso ${remindLabel(remindDaysBefore)}, di nuovo ${remindLabel(secondReminder)} e il giorno della scadenza.`
+          : `Ti avviso ${remindLabel(remindDaysBefore)} e il giorno della scadenza.`}{' '}
+        Puoi cambiare il preavviso di una singola scadenza aprendola.
+      </p>
 
       <div className="setting">
         <div>
