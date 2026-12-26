@@ -38,6 +38,57 @@ export const CameraIcon = ({ size = 22 }: P) => (
   <svg {...base(size)}><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z" /><circle cx="12" cy="12.5" r="3.5" /></svg>
 );
 
+export const SearchIcon = ({ size = 20 }: P) => (
+  <svg {...base(size)}><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg>
+);
+export const AlertIcon = ({ size = 21 }: P) => (
+  <svg {...base(size)}><path d="M12 4 21 19.5H3z" /><path d="M12 10v4.2M12 17h.01" /></svg>
+);
+export const ClipIcon = ({ size = 20 }: P) => (
+  <svg {...base(size)}><path d="m20 11.5-7.8 7.8a5 5 0 0 1-7-7l8-8a3.3 3.3 0 0 1 4.7 4.7l-8 8a1.7 1.7 0 0 1-2.4-2.4l7.3-7.3" /></svg>
+);
+export const CloseIcon = ({ size = 20 }: P) => (
+  <svg {...base(size)} strokeWidth={2.2}><path d="M6 6l12 12M18 6 6 18" /></svg>
+);
+export const UploadIcon = ({ size = 20 }: P) => (
+  <svg {...base(size)}><path d="M12 15.5V4.5M7.5 9 12 4.5 16.5 9" /><path d="M4.5 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3" /></svg>
+);
+export const ParkingIcon = ({ size = 21 }: P) => (
+  <svg {...base(size)}><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M10 16.5v-9h3a2.8 2.8 0 0 1 0 5.6h-3" /></svg>
+);
+export const EuroIcon = ({ size = 21 }: P) => (
+  <svg {...base(size)}><path d="M17 6.5A6.5 6.5 0 1 0 17 17.5M5 10.5h8M5 13.5h8" /></svg>
+);
+
+export const LockIcon = ({ size = 22 }: P) => (
+  <svg {...base(size)}><rect x="5" y="10.5" width="14" height="10" rx="2.2" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.5v2" /></svg>
+);
+export const PenIcon = ({ size = 20 }: P) => (
+  <svg {...base(size)}><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></svg>
+);
+export const CheckCircleIcon = ({ size = 22 }: P) => (
+  <svg {...base(size)}><circle cx="12" cy="12" r="8.5" /><path d="M8.3 12.2l2.5 2.5 4.9-5" /></svg>
+);
+export const GearIcon = ({ size = 21 }: P) => (
+  <svg {...base(size)} strokeWidth={1.9}>
+    <path d="M10.3 3.4h3.4l.5 2.3a6.8 6.8 0 0 1 1.7 1l2.2-.8 1.7 2.9-1.7 1.6a6.9 6.9 0 0 1 0 2l1.7 1.6-1.7 2.9-2.2-.8a6.8 6.8 0 0 1-1.7 1l-.5 2.3h-3.4l-.5-2.3a6.8 6.8 0 0 1-1.7-1l-2.2.8-1.7-2.9 1.7-1.6a6.9 6.9 0 0 1 0-2L4.3 8.8 6 5.9l2.2.8a6.8 6.8 0 0 1 1.7-1z" />
+    <circle cx="12" cy="12" r="2.8" />
+  </svg>
+);
+
+/** Icona della categoria di spesa */
+export function CategoryIcon({ category }: { category: string }) {
+  switch (category) {
+    case 'Rifornimento': return <FuelIcon size={21} />;
+    case 'Assicurazione': return <KindIcon kind="assicurazione" />;
+    case 'Bollo': return <KindIcon kind="bollo" />;
+    case 'Revisione': return <KindIcon kind="revisione" />;
+    case 'Pedaggi e parcheggi': return <ParkingIcon />;
+    case 'Manutenzione': return <KindIcon kind="manutenzione" />;
+    default: return <EuroIcon />;
+  }
+}
+
 /** Icona del tipo di scadenza */
 export function KindIcon({ kind, size = 21 }: { kind?: string; size?: number }) {
   const p = base(size);

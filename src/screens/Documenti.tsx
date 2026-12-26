@@ -4,7 +4,7 @@ import type { DocumentItem } from '../types';
 import { daysUntil, formatDate, uid } from '../utils';
 import { saveFile } from '../platform';
 import { PageHead } from '../components/PageHead';
-import { FileIcon, PlusIcon } from '../components/Icons';
+import { ClipIcon, FileIcon, PlusIcon, UploadIcon } from '../components/Icons';
 import { Field, Sheet } from '../components/Sheet';
 import { VehicleSelect } from '../components/VehicleSelect';
 import { Empty, NeedVehicle } from '../components/Empty';
@@ -38,7 +38,7 @@ export function Documenti() {
   return (
     <>
       <PageHead
-        eyebrow={data.documents.length ? `${data.documents.length} salvati` : undefined}
+        eyebrow={data.documents.length ? `${data.documents.length} ${data.documents.length === 1 ? 'salvato' : 'salvati'}` : undefined}
         title="Documenti"
         actions={data.vehicles.length > 0 && (
           <button type="button" className="icon-btn accent" onClick={() => setEditing({ id: uid(), vehicleId: data.vehicles[0].id, title: '' })} aria-label="Nuovo documento" title="Nuovo documento"><PlusIcon /></button>
@@ -61,7 +61,7 @@ export function Documenti() {
                 {doc.expiry && <> · <span className={days! < 0 ? 'tone-overdue' : ''}>{days! < 0 ? 'Scaduto' : 'Scade'} {formatDate(doc.expiry)}</span></>}
               </span>
             </span>
-            {doc.fileData && <span className="doc-clip" aria-label="Con allegato">📎</span>}
+            {doc.fileData && <span className="doc-clip" aria-label="Con allegato"><ClipIcon size={18} /></span>}
           </button>
         );
       })}
@@ -81,7 +81,10 @@ export function Documenti() {
             <input type="date" value={editing.expiry ?? ''} onChange={(e) => setEditing({ ...editing, expiry: e.target.value || undefined })} />
           </Field>
           <Field label="Allegato (foto o PDF)">
-            <input type="file" accept="image/*,application/pdf" onChange={(e) => attach(e.target.files?.[0])} />
+            <label className="btn file-pick">
+              <UploadIcon size={19} /> {editing.fileData ? 'Sostituisci allegato' : 'Scegli foto o PDF'}
+              <input type="file" accept="image/*,application/pdf" hidden onChange={(e) => attach(e.target.files?.[0])} />
+            </label>
           </Field>
           {editing.fileData && (
             <div className="attachment">
@@ -90,7 +93,7 @@ export function Documenti() {
                 className="link"
                 onClick={() => void saveFile(editing.fileName ?? 'allegato', editing.fileData!.slice(5, editing.fileData!.indexOf(';')), editing.fileData!)}
               >
-                📎 {editing.fileName}
+                <ClipIcon size={16} /> {editing.fileName}
               </button>
               <button type="button" className="btn ghost" onClick={() => setEditing({ ...editing, fileData: undefined, fileName: undefined })}>Rimuovi</button>
             </div>

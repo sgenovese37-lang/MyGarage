@@ -7,7 +7,7 @@ import { deadlineKind, nextInspection, OFFICIAL_CHECKS, openDeadlineOf, saveVehi
 import { PageHead } from '../components/PageHead';
 import { Ring, urgencyColor } from '../components/Ring';
 import { Plate } from '../components/Plate';
-import { CameraIcon, FuelIcon, KindIcon, PlusIcon } from '../components/Icons';
+import { AlertIcon, CameraIcon, FuelIcon, KindIcon, PlusIcon, SearchIcon } from '../components/Icons';
 import { pickVehiclePhoto } from '../photo';
 import { readRecalls, relevantAlerts } from '../recalls';
 import { RecallSheet } from '../components/RecallSheet';
@@ -101,7 +101,7 @@ export function Garage({ goToDeadlines, request, onRequestDone }: {
         const n = relevantAlerts(recalls.byVehicle[v.id], v, recalls.since).length;
         return (
           <button key={v.id} type="button" className="recall-card" onClick={() => setRecallFor(v)}>
-            <span className="next-ico" aria-hidden>⚠️</span>
+            <span className="next-ico" aria-hidden><AlertIcon /></span>
             <span className="next-txt">
               <b>{n === 1 ? 'Possibile richiamo' : `${n} possibili richiami`} · {v.name}</b>
               <span>Campagna del costruttore: verifica con il numero di telaio</span>
@@ -247,7 +247,7 @@ function VehicleCarousel({ vehicles, deadlines, expenses, onOpen }: {
                     return (
                       <span key={g.kind} className="hero-gauge">
                         <Ring days={d ? daysUntil(d.date) : null} total={g.total} size={62} />
-                        <span>{g.label}</span>
+                        <span>{g.label}{!d && <small>da impostare</small>}</span>
                       </span>
                     );
                   })}
@@ -431,7 +431,7 @@ function VehicleForm(props: {
     >
       {scanSupported() && (
         <button type="button" className="btn scan-btn" onClick={() => void scanRegistration()} disabled={!!scanning}>
-          📷 {scanning === 'libretto' ? 'Lettura in corso…' : 'Compila dal libretto'}
+          <CameraIcon size={20} /> {scanning === 'libretto' ? 'Lettura in corso…' : 'Compila dal libretto'}
         </button>
       )}
       {scanMsg && <p className={`scan-status ${scanMsg.startsWith('✓') ? 'tone-done' : 'error'}`}>{scanMsg}</p>}
@@ -559,7 +559,7 @@ function VehicleForm(props: {
       )}
       {scanSupported() && (
         <button type="button" className="btn scan-btn small" onClick={() => void scanInsurance()} disabled={!!scanning}>
-          📷 {scanning === 'polizza' ? 'Lettura in corso…' : 'Leggi la scadenza dalla polizza'}
+          <CameraIcon size={18} /> {scanning === 'polizza' ? 'Lettura in corso…' : 'Leggi la scadenza dalla polizza'}
         </button>
       )}
       <div className="grid2">
@@ -594,7 +594,7 @@ function VehicleForm(props: {
           <h3 className="form-section">Verifica online</h3>
           {!props.isNew && v.name.trim() && (
             <button type="button" className="btn recall-btn" onClick={() => setShowRecalls(true)}>
-              <span>🔍 Richiami del costruttore</span>
+              <span><SearchIcon size={17} /> Richiami del costruttore</span>
               <small>Campagne di richiamo per {v.name.trim()} e verifica con il telaio</small>
             </button>
           )}

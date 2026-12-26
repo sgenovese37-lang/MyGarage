@@ -7,13 +7,10 @@ import { VehicleSelect } from '../components/VehicleSelect';
 import { Empty, NeedVehicle } from '../components/Empty';
 import { FuelSheet } from '../components/FuelSheet';
 import { PageHead } from '../components/PageHead';
-import { FuelIcon, PlusIcon } from '../components/Icons';
+import { CategoryIcon, FuelIcon, PlusIcon } from '../components/Icons';
 
 /** Colori del riepilogo per categoria (dalla più costosa) */
 const CAT_COLORS = ['var(--accent)', '#7fd3a8', '#6aa8ff', '#f5c518', '#c08bff', '#ff8fb3', '#8a93a2'];
-const CAT_ICONS: Record<string, string> = {
-  Manutenzione: '🔧', Rifornimento: '⛽', Assicurazione: '🛡️', Bollo: '📄', Revisione: '✅', 'Pedaggi e parcheggi': '🅿️', Altro: '💶',
-};
 
 type Draft = Omit<Expense, 'amountCents'> & { amount: string };
 
@@ -84,7 +81,7 @@ export function Spese() {
           {history.length === 0 && <Empty>Nessuna spesa registrata.</Empty>}
           {history.map((e) => (
             <button key={e.id} type="button" className="card next-row" onClick={() => open({ ...e, amount: centsToInput(e.amountCents) })}>
-              <span className="next-ico">{CAT_ICONS[e.category] ?? '💶'}</span>
+              <span className="next-ico cat-ico"><CategoryIcon category={e.category} /></span>
               <span className="next-txt">
                 <b>{e.title}</b>
                 <span>{vehicleName(e.vehicleId)} · {formatDate(e.date)}</span>

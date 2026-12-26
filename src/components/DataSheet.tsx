@@ -9,6 +9,8 @@ import { ACCENTS, THEME_LABELS, type ThemeMode } from '../theme';
 import { LockSettings } from './LockSettings';
 import { WidgetSettings } from './WidgetSettings';
 
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
 /** Backup, ripristino e reset dei dati salvati sul dispositivo */
 export function DataSheet({ onClose }: { onClose: () => void }) {
   const { data, replace, update } = useGarage();
@@ -47,7 +49,7 @@ export function DataSheet({ onClose }: { onClose: () => void }) {
         spostarli su un altro telefono.
       </p>
       <p className="hint">
-        {data.vehicles.length} veicoli · {data.deadlines.length} scadenze · {data.expenses.length} spese · {data.documents.length} documenti
+        {count(data.vehicles.length, 'veicolo', 'veicoli')} · {count(data.deadlines.length, 'scadenza', 'scadenze')} · {count(data.expenses.length, 'spesa', 'spese')} · {count(data.documents.length, 'documento', 'documenti')}
       </p>
       <div className="stack">
         <button type="button" className="btn primary" onClick={exportJson}>Esporta backup</button>
@@ -95,7 +97,7 @@ export function DataSheet({ onClose }: { onClose: () => void }) {
           ))}
         </div>
       </div>
-      <button type="button" className="btn ghost lock-change" onClick={() => { onClose(); window.dispatchEvent(new Event('mygarage:onboarding')); }}>
+      <button type="button" className="btn full" onClick={() => { onClose(); window.dispatchEvent(new Event('mygarage:onboarding')); }}>
         Rivedi il benvenuto
       </button>
       <LockSettings />

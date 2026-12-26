@@ -208,6 +208,7 @@ export function App() {
   return (
     <div className="app">
       <main className="content">
+        <div key={tab} className="tab-view">
         {tab === 'garage' ? (
           <Garage
             goToDeadlines={() => go('scadenze')}
@@ -223,6 +224,7 @@ export function App() {
         ) : (
           <Screen />
         )}
+        </div>
       </main>
 
       <nav className="tabbar" aria-label="Sezioni">

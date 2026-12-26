@@ -3,6 +3,7 @@ import { useGarage } from '../store';
 import { cheapest, currentPosition, directionsUrl, FUEL_TYPES, fuelSupported, fuelTypeFor, loadFuelData, type FuelType, type Offer } from '../fuel';
 import { openExternal } from '../platform';
 import { Field, Sheet } from './Sheet';
+import { SearchIcon } from './Icons';
 
 const RADII = [3, 5, 10, 20] as const;
 const nice = (s: string) => s.toLowerCase().replace(/(^|[\s'.-])(\p{L})/gu, (_, a: string, c: string) => a + c.toUpperCase());
@@ -102,7 +103,7 @@ export function FuelSheet({ onClose }: { onClose: () => void }) {
         </Field>
       )}
       <button type="button" className="btn primary fuel-search" onClick={() => void search()} disabled={status === 'loading' || (mode === 'town' && !town.trim())}>
-        {status === 'loading' ? 'Ricerca…' : '⛽ Cerca'}
+        {status === 'loading' ? 'Ricerca…' : <><SearchIcon size={18} /> Cerca</>}
       </button>
       {message && <p className={status === 'error' ? 'error' : 'hint'}>{message}</p>}
 
