@@ -23,15 +23,35 @@ const MULTI_WORD_BRANDS = ['alfa romeo', 'land rover', 'aston martin', 'rolls ro
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
-/** "Peugeot 3008 GT Line" → { brand: "Peugeot", model: "3008" } */
+/** Abbreviazioni e nomi alternativi delle marche, come compaiono in Safety Gate */
+const BRAND_ALIASES: Record<string, string> = {
+  vw: 'volkswagen', mercedes: 'mercedes benz', mb: 'mercedes benz', alfa: 'alfa romeo', citroen: 'citroen',
+  landrover: 'land rover', 'range rover': 'land rover', chevy: 'chevrolet',
+};
+/** Nome della marca normalizzato e senza abbreviazioni: "VW" → "volkswagen" */
+export const canonicalBrand = (brand: string) => BRAND_ALIASES[norm(brand)] ?? norm(brand);
+
+/** Parole che da sole non identificano un modello: si prende anche la successiva */
+const GENERIC_MODEL_WORDS = ['serie', 'series', 'classe', 'class', 'range', 'model', 'grand', 'gran', 'nuova', 'new', 'santa', 'land', 'id', 'e'];
+
+/** "Peugeot 3008 GT Line" → { brand: "Peugeot", model: "3008" }; "BMW Serie 3" → model "Serie 3" */
 export function brandModel(name: string): { brand: string; model?: string } | null {
   const words = name.trim().split(/\s+/).filter(Boolean);
   if (!words.length) return null;
   const two = norm(words.slice(0, 2).join(' '));
   const brandWords = MULTI_WORD_BRANDS.includes(two) || norm(words[0]) === 'mercedes' && /benz/i.test(words[1] ?? '') ? 2 : 1;
   const brand = words.slice(0, brandWords).join(' ');
-  const model = words[brandWords];
+  const first = words[brandWords];
+  const model = first && GENERIC_MODEL_WORDS.includes(norm(first)) && words[brandWords + 1]
+    ? `${first} ${words[brandWords + 1]}`
+    : first;
   return { brand, model };
+}
+
+/** Chiave della ricerca per un veicolo: cambia se cambia marca o modello */
+export function queryKey(name: string): string | null {
+  const bm = brandModel(name);
+  return bm ? `${canonicalBrand(bm.brand)}|${norm(bm.model ?? '')}` : null;
 }
 
 // ---------- Risposte dell'API ----------
@@ -113,13 +133,25 @@ const VEHICLE_WORDS = /auto|veicol|vettur|motocicl|\bmoto|scooter|ciclomotor|qua
 
 /** Avviso che riguarda (probabilmente) quel veicolo: stessa marca, veicolo a motore, modello citato */
 export function matchesVehicle(a: RecallSummary, brand: string, model?: string): boolean {
-  const b = norm(brand);
-  const brandOk = a.brands.some((x) => norm(x) === b || norm(x).startsWith(`${b} `) || norm(x).includes(b));
+  const b = canonicalBrand(brand);
+  // Marca: stesso nome, o nome che inizia con la marca ("Peugeot Motocycles"); mai sottostringhe ("mg" in "smg")
+  const brandOk = a.brands.some((x) => {
+    const n = canonicalBrand(x);
+    return n === b || n.startsWith(`${b} `);
+  });
   if (!brandOk) return false;
   if (!VEHICLE_WORDS.test(`${a.product} ${a.model}`)) return false;
   if (!model) return true;
-  const m = norm(model);
-  return ` ${norm(a.model)} ${norm(a.product)} `.includes(` ${m} `) || norm(a.model).replace(/ /g, '').includes(m.replace(/ /g, ''));
+  // Modello: parole intere in sequenza ("serie 3"), o le stesse parole unite ("e 208" = "e208", "c hr" = "chr")
+  const want = norm(model).split(' ');
+  const tokens = norm(`${a.model} ${a.product}`).split(' ');
+  const joinedWant = want.join('');
+  for (let i = 0; i < tokens.length; i++) {
+    if (want.every((w, j) => tokens[i + j] === w)) return true;
+    if (tokens[i] === joinedWant) return true;
+    if (i + 1 < tokens.length && tokens[i] + tokens[i + 1] === joinedWant) return true;
+  }
+  return false;
 }
 
 // ---------- Pertinenza per anno di produzione ----------
@@ -177,7 +209,7 @@ async function http<T>(method: 'GET' | 'POST', url: string, data?: unknown): Pro
 }
 
 export async function searchRecalls(brand: string, model?: string): Promise<RecallAlert[]> {
-  const found = parseSearch(await http('POST', `${API}/search`, searchBody([brand, model].filter(Boolean).join(' '))));
+  const found = parseSearch(await http('POST', `${API}/search`, searchBody([canonicalBrand(brand), model].filter(Boolean).join(' '))));
   const matching = found.filter((a) => matchesVehicle(a, brand, model)).slice(0, 30);
   const out: RecallAlert[] = [];
   for (const a of matching) {
@@ -201,6 +233,8 @@ export interface RecallCache {
   baseline: boolean;
   /** Data di attivazione del servizio (ISO): si mostrano solo i richiami pubblicati da quel giorno */
   since?: string;
+  /** Marca e modello cercati per ogni veicolo: se cambiano (veicolo rinominato) si ricontrolla subito */
+  keys?: Record<string, string>;
 }
 
 export function readRecalls(): RecallCache {
@@ -238,28 +272,49 @@ export function newAlerts(prev: RecallCache, byVehicle: Record<string, RecallAle
   return [...out.values()];
 }
 
+/** Veicoli da ricontrollare subito: nuovi o con marca/modello cambiati */
+export function needsCheck(vehicles: Pick<Vehicle, 'id' | 'name'>[], cache: RecallCache): boolean {
+  return vehicles.some((v) => !(v.id in cache.byVehicle) || (cache.keys?.[v.id] ?? null) !== queryKey(v.name));
+}
+
 /**
- * Controlla i richiami per tutti i veicoli (al massimo una volta ogni 20 ore, salvo `force`).
- * Restituisce l'archivio aggiornato e gli avvisi nuovi da notificare.
+ * Controlla i richiami dei veicoli indicati (al massimo una volta ogni 20 ore, salvo `force`).
+ * I risultati si uniscono a quelli già salvati per gli altri veicoli; un errore su un veicolo
+ * non blocca gli altri. Restituisce l'archivio aggiornato e gli avvisi nuovi da notificare.
  */
 export async function checkRecalls(vehicles: Vehicle[], force = false): Promise<{ cache: RecallCache; fresh: RecallAlert[] }> {
   const prev = readRecalls();
-  if (!force && Date.now() - prev.checkedAt < CHECK_EVERY_MS) return { cache: prev, fresh: [] };
-  const byVehicle: Record<string, RecallAlert[]> = {};
+  if (!force && Date.now() - prev.checkedAt < CHECK_EVERY_MS && !needsCheck(vehicles, prev)) return { cache: prev, fresh: [] };
+  const byVehicle: Record<string, RecallAlert[]> = { ...prev.byVehicle };
+  const keys: Record<string, string> = { ...(prev.keys ?? {}) };
   const queries = new Map<string, Promise<RecallAlert[]>>();
+  const updated: Record<string, RecallAlert[]> = {};
+  let failures = 0;
+  let lastError: unknown;
   for (const v of vehicles) {
     const bm = brandModel(v.name);
-    if (!bm) continue;
-    const key = norm(`${bm.brand} ${bm.model ?? ''}`);
+    const key = queryKey(v.name);
+    if (!bm || !key) continue;
     if (!queries.has(key)) queries.set(key, searchRecalls(bm.brand, bm.model));
-    byVehicle[v.id] = await queries.get(key)!;
+    try {
+      updated[v.id] = await queries.get(key)!;
+      byVehicle[v.id] = updated[v.id];
+      keys[v.id] = key;
+    } catch (e) {
+      failures++;
+      lastError = e;
+    }
   }
-  const fresh = newAlerts(prev, byVehicle);
-  const all = new Set([...prev.seen, ...Object.values(byVehicle).flat().map((a) => a.id)]);
-  const cache: RecallCache = { checkedAt: Date.now(), byVehicle, seen: [...all], baseline: true, since: prev.since ?? todayIso() };
+  if (failures > 0 && Object.keys(updated).length === 0) throw lastError instanceof Error ? lastError : new Error('controllo non riuscito');
+  const fresh = newAlerts(prev, updated);
+  const all = new Set([...prev.seen, ...Object.values(updated).flat().map((a) => a.id)]);
+  const cache: RecallCache = { checkedAt: Date.now(), byVehicle, keys, seen: [...all], baseline: true, since: prev.since ?? todayIso() };
   writeRecalls(cache);
   return { cache, fresh };
 }
+
+/** Le notifiche dei richiami usano id da 1.500.000.000 in su; i promemoria restano sotto il miliardo */
+export const RECALL_ID_BASE = 1_500_000_000;
 
 export async function notifyRecalls(alerts: RecallAlert[], vehicleNameFor: (a: RecallAlert) => string) {
   if (!alerts.length || !isNative()) return;
@@ -267,11 +322,11 @@ export async function notifyRecalls(alerts: RecallAlert[], vehicleNameFor: (a: R
   if ((await LocalNotifications.checkPermissions()).display !== 'granted') return;
   await LocalNotifications.schedule({
     notifications: alerts.slice(0, 5).map((a, i) => ({
-      id: 1_900_000_000 + (a.id % 90_000_000),
+      id: RECALL_ID_BASE + (a.id % 400_000_000),
       title: `Possibile richiamo: ${vehicleNameFor(a)}`,
       body: `${a.product}${a.model ? ` ${a.model}` : ''}. Verifica con il numero di telaio.`,
       schedule: { at: new Date(Date.now() + 2000 + i * 500) },
-      extra: { tab: 'garage' },
+      extra: { tab: 'garage', type: 'recall' },
     })),
   });
 }

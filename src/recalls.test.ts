@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sinceActivation, productionYears, relevance, relevantAlerts, brandModel, manufacturerSite, matchesVehicle, newAlerts, parseDetail, parseSearch, searchBody, type RecallCache } from './recalls';
+import { canonicalBrand, needsCheck, queryKey, sinceActivation, productionYears, relevance, relevantAlerts, brandModel, manufacturerSite, matchesVehicle, newAlerts, parseDetail, parseSearch, searchBody, type RecallCache } from './recalls';
 
 // Risposte inventate nel formato documentato dell'API Safety Gate
 const SEARCH = {
@@ -112,5 +112,50 @@ describe('solo i richiami dal giorno di attivazione', () => {
     const list = [a(1, '2024-05-02'), a(2, '2026-12-10'), a(3, '2027-01-15')];
     expect(sinceActivation(list, '2026-12-10').map((x) => x.id)).toEqual([2, 3]);
     expect(relevantAlerts(list, { year: 2019 }, '2026-12-11').map((x) => x.id)).toEqual([3]);
+  });
+});
+
+describe('confronto per marca e modello', () => {
+  const alert = (brand: string, model: string, product = 'Autovettura') => ({ id: 1, reference: 'x', date: '2026-12-20', product, model, brands: [brand] });
+
+  it('il modello deve essere una parola intera', () => {
+    expect(matchesVehicle(alert('Fiat', '500'), 'Fiat', '500')).toBe(true);
+    expect(matchesVehicle(alert('Fiat', '500X'), 'Fiat', '500')).toBe(false);
+    expect(matchesVehicle(alert('Fiat', '500L Living'), 'Fiat', '500')).toBe(false);
+    expect(matchesVehicle(alert('Fiat', 'Ducato 2500'), 'Fiat', '500')).toBe(false);
+  });
+
+  it('accetta le forme unite o separate dello stesso modello', () => {
+    expect(matchesVehicle(alert('Peugeot', 'e-208'), 'Peugeot', 'e208')).toBe(true);
+    expect(matchesVehicle(alert('Toyota', 'CHR'), 'Toyota', 'C-HR')).toBe(true);
+  });
+
+  it('modelli con nome generico: BMW Serie 3 non prende la Serie 1', () => {
+    expect(brandModel('BMW Serie 3 Touring')).toEqual({ brand: 'BMW', model: 'Serie 3' });
+    expect(brandModel('Mercedes Classe A 180')).toEqual({ brand: 'Mercedes', model: 'Classe A' });
+    expect(matchesVehicle(alert('BMW', 'Serie 3'), 'BMW', 'Serie 3')).toBe(true);
+    expect(matchesVehicle(alert('BMW', 'Serie 1'), 'BMW', 'Serie 3')).toBe(false);
+  });
+
+  it('riconosce le abbreviazioni delle marche', () => {
+    expect(canonicalBrand('VW')).toBe('volkswagen');
+    expect(matchesVehicle(alert('Volkswagen', 'Golf'), 'VW', 'Golf')).toBe(true);
+    expect(matchesVehicle(alert('Mercedes-Benz', 'Classe A'), 'Mercedes', 'Classe A')).toBe(true);
+  });
+
+  it('la marca non si confronta per sottostringa', () => {
+    expect(matchesVehicle(alert('SMG Motors', 'ZS'), 'MG', 'ZS')).toBe(false);
+    expect(matchesVehicle(alert('MG', 'ZS'), 'MG', 'ZS')).toBe(true);
+  });
+});
+
+describe('quando ricontrollare', () => {
+  const cache = (keys: Record<string, string>): RecallCache => ({ checkedAt: Date.now(), byVehicle: Object.fromEntries(Object.keys(keys).map((k) => [k, []])), keys, seen: [], baseline: true });
+
+  it('ricontrolla i veicoli nuovi o rinominati', () => {
+    const c = cache({ a: queryKey('Peugeot 308')! });
+    expect(needsCheck([{ id: 'a', name: 'Peugeot 308 GT' }], c)).toBe(false);
+    expect(needsCheck([{ id: 'a', name: 'Peugeot 3008' }], c)).toBe(true);
+    expect(needsCheck([{ id: 'b', name: 'Fiat Panda' }], c)).toBe(true);
   });
 });
