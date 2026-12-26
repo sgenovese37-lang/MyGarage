@@ -1,5 +1,6 @@
 import { useEffect, type FormEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { CloseIcon } from './Icons';
 
 interface Props {
   title: string;
@@ -30,7 +31,7 @@ export function Sheet({ title, onClose, onSubmit, submitLabel = 'Salva', onDelet
       <form className="sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()} onSubmit={submit}>
         <div className="sheet-head">
           <h2>{title}</h2>
-          <button type="button" className="btn ghost" onClick={onClose} aria-label="Chiudi">✕</button>
+          <button type="button" className="btn ghost sheet-close" onClick={onClose} aria-label="Chiudi"><CloseIcon /></button>
         </div>
         <div className="sheet-body">{children}</div>
         <div className="sheet-actions">

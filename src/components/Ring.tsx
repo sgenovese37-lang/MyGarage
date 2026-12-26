@@ -13,13 +13,14 @@ export function Ring({ days, total, size = 54, stroke = 5, label = 'giorni' }: {
   const scale = size / 54;
   return (
     <svg className="ring" width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={days === null ? 'Data non impostata' : `${days} giorni`}>
-      <circle cx={size / 2} cy={size / 2} r={r} stroke="var(--card-line)" strokeWidth={stroke} fill="none" />
+      <circle cx={size / 2} cy={size / 2} r={r} stroke="var(--card-line)" strokeWidth={stroke} fill="none"
+        strokeDasharray={days === null ? `${c / 24} ${c / 24}` : undefined} className={days === null ? 'ring-track-empty' : undefined} />
       {days !== null && (
         <circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={stroke} fill="none" strokeLinecap="round"
           strokeDasharray={`${c * frac} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
       )}
       {days === null ? (
-        <text x="50%" y="54%" textAnchor="middle" dominantBaseline="middle" className="ring-empty">–</text>
+        <text x="50%" y="54%" textAnchor="middle" dominantBaseline="middle" className="ring-empty">+</text>
       ) : (
         <>
           <text x="50%" y="46%" textAnchor="middle" dominantBaseline="middle" className="ring-n" style={{ fontSize: `${(days > 999 || days < -99 ? 13 : 17) * scale}px` }}>
