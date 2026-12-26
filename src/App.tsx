@@ -18,7 +18,7 @@ import { applyTheme, watchSystemTheme } from './theme';
 import { LockScreen } from './components/LockScreen';
 import { readLock, RELOCK_AFTER_MS } from './lock';
 import { syncWidget } from './widget';
-import { checkRecalls, notifyRecalls, readRecalls, relevantAlerts } from './recalls';
+import { checkRecalls, notifyRecalls, relevantAlerts } from './recalls';
 import { WhatsNewDialog } from './components/WhatsNewDialog';
 import { markSeen, pendingNotes, type VersionNotes } from './whatsnew';
 
@@ -109,9 +109,7 @@ export function App() {
   const vehicleKey = data.vehicles.map((v) => `${v.id}:${v.name}`).join('|');
   useEffect(() => {
     if (!introDone || !unlocked || !isNative() || data.vehicles.length === 0) return;
-    const known = readRecalls().byVehicle;
-    const force = data.vehicles.some((v) => !(v.id in known));
-    void checkRecalls(data.vehicles, force)
+    void checkRecalls(data.vehicles)
       .then(({ cache, fresh }) => {
         window.dispatchEvent(new Event('mygarage:recalls'));
         const nameFor = (a: { id: number }) => {
@@ -120,6 +118,7 @@ export function App() {
         };
         // Solo i richiami che potrebbero riguardare il veicolo (non quelli di altri anni di produzione)
         const relevant = new Set(data.vehicles.flatMap((v) => relevantAlerts(cache.byVehicle[v.id], v, cache.since).map((x) => x.id)));
+        if (!data.settings.notifications) return; // notifiche disattivate nell'app
         return notifyRecalls(fresh.filter((x) => relevant.has(x.id)), nameFor);
       })
       .catch(() => {

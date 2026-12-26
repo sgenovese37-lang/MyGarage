@@ -62,6 +62,9 @@ async function checkReminders() {
   if (schedule.length === 0) return; // notifiche disattivate o nessuna scadenza: conserva lo storico
   const notified = new Set(await readJson(cache, NOTIFIED_URL, []));
   const today = todayIso();
+  // Avvisi arretrati: uno solo per scadenza, il più recente (pre → pre2 → day)
+  const latest = new Map();
+  for (const r of schedule) if (!notified.has(r.key) && r.fireDate <= today) latest.set(r.key.replace(/:(pre2?|day)$/, ''), r.key);
 
   for (const r of schedule) {
     if (notified.has(r.key) || r.fireDate > today) continue;
@@ -69,6 +72,10 @@ async function checkReminders() {
     // Se la scadenza è già arrivata, l'avviso anticipato non serve più: resta solo quello del giorno
     if (/:pre2?$/.test(r.key) && n <= 0) {
       notified.add(r.key);
+      continue;
+    }
+    if (latest.get(r.key.replace(/:(pre2?|day)$/, '')) !== r.key) {
+      notified.add(r.key); // superato da un avviso più recente della stessa scadenza
       continue;
     }
     const when = n > 1 ? `tra ${n} giorni` : n === 1 ? 'domani' : n === 0 ? 'oggi' : `${-n} giorni fa`;

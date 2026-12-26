@@ -223,7 +223,8 @@ function readStore<T>(key: string, fallback: T): T {
 export function notificationId(key: string): number {
   let h = 0;
   for (let i = 0; i < key.length; i++) h = (Math.imul(31, h) + key.charCodeAt(i)) | 0;
-  return Math.abs(h) % 2_000_000_000 || 1;
+  // Sotto il miliardo: gli id da 1.500.000.000 in su sono dei richiami (recalls.ts)
+  return Math.abs(h) % 1_000_000_000 || 1;
 }
 
 export interface NativePlan {
@@ -248,6 +249,8 @@ export function planNative(
   const shown = new Set(prevShown);
   const scheduled: Record<string, number> = {};
   const notifications: NativePlan['notifications'] = [];
+  // Avvisi arretrati da mostrare subito, uno per scadenza: vale solo il più recente
+  const immediate = new Map<string, NativePlan['notifications'][number]>();
 
   for (const r of schedule) {
     const [y, m, d] = r.fireDate.split('-').map(Number);
@@ -267,9 +270,10 @@ export function planNative(
       shown.add(r.key); // la scadenza è arrivata: basta l'avviso del giorno
       continue;
     }
-    notifications.push({ key: r.key, at: now + 2000, title, body: reminderBody(r.deadlineDate, today) });
+    immediate.set(r.key.replace(/:(pre2?|day)$/, ''), { key: r.key, at: now + 2000, title, body: reminderBody(r.deadlineDate, today) });
     shown.add(r.key);
   }
+  notifications.push(...immediate.values());
 
   const keys = new Set(schedule.map((r) => r.key));
   return { notifications, scheduled, shown: [...shown].filter((k) => keys.has(k)) };
@@ -278,9 +282,9 @@ export function planNative(
 async function syncNative(schedule: ScheduledReminder[]) {
   const { LocalNotifications } = await import('@capacitor/local-notifications');
   const pending = await LocalNotifications.getPending();
-  if (pending.notifications.length > 0) {
-    await LocalNotifications.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) });
-  }
+  // Si annullano solo i promemoria: le notifiche dei richiami in attesa restano
+  const reminders = pending.notifications.filter((n) => (n.extra as { type?: string } | undefined)?.type !== 'recall');
+  if (reminders.length > 0) await LocalNotifications.cancel({ notifications: reminders.map((n) => ({ id: n.id })) });
   if (schedule.length === 0 || (await LocalNotifications.checkPermissions()).display !== 'granted') {
     localStorage.setItem(SCHEDULED_KEY, '{}');
     return;

@@ -92,6 +92,16 @@ describe('planNative', () => {
     expect(p.shown).toEqual([]);
   });
 
+  it('con più avvisi arretrati per la stessa scadenza ne mostra uno solo, il più recente', () => {
+    const p = planNative([r('c:x:pre', '2026-11-04', '2026-12-04'), r('c:x:pre2', '2026-11-27', '2026-12-04'), r('d:y:pre', '2026-11-30', '2026-12-05')], {}, [], now);
+    expect(p.notifications.map((n) => n.key)).toEqual(['c:x:pre2', 'd:y:pre']);
+    expect(p.shown).toEqual(expect.arrayContaining(['c:x:pre', 'c:x:pre2', 'd:y:pre']));
+  });
+
+  it('usa id sotto il miliardo, separati da quelli dei richiami', () => {
+    for (const k of ['a', 'xyz:2026-01-01:pre', 'zzzzzzzzzzzzzzzz:2030-12-31:day']) expect(notificationId(k)).toBeLessThan(1_000_000_000);
+  });
+
   it('mostra subito una notifica arretrata, una volta sola', () => {
     const first = planNative([r('b:pre', '2026-11-29', '2026-12-04')], {}, [], now);
     expect(first.notifications).toHaveLength(1);

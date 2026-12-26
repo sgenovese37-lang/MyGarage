@@ -16,8 +16,9 @@ export async function initNative() {
     }
   });
 
-  // Tocco su una notifica: apre le Scadenze
-  await LocalNotifications.addListener('localNotificationActionPerformed', () => {
-    location.hash = '#scadenze';
+  // Tocco su una notifica: apre la scheda indicata (Garage per i richiami, Scadenze per i promemoria)
+  await LocalNotifications.addListener('localNotificationActionPerformed', (event) => {
+    const tab = (event.notification.extra as { tab?: string } | undefined)?.tab;
+    location.hash = `#${tab === 'garage' ? 'garage' : 'scadenze'}`;
   });
 }
