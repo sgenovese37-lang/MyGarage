@@ -5,7 +5,7 @@ on:
     # Su main pubblica una nuova versione; sui rami dev/* verifica solo che tutto compili
     branches: [main, 'dev/**']
     # Le modifiche alla sola documentazione non generano una nuova versione
-    paths-ignore: ['docs/**', 'README.md']
+    paths-ignore: ['docs/**', 'README.md', 'CLAUDE.md']
   workflow_dispatch:
 
 permissions:
